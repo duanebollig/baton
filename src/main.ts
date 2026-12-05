@@ -4,7 +4,7 @@ import {
 	getClaudePaths,
 	produceInstructions,
 } from './instructions';
-import { askGemini } from './gemini';
+import { askGemini, startGeminiSession } from './gemini';
 
 export default class BatonPlugin extends Plugin {
 	async onload() {
@@ -45,6 +45,29 @@ export default class BatonPlugin extends Plugin {
 					'whats your current worknig directory?',
 				);
 				console.log(reply.output.response);
+			},
+		});
+		this.addCommand({
+			id: 'start-gemini-session',
+			name: 'Start Gemini Session',
+			callback: () => {
+				const adapter = this.app.vault.adapter;
+				if (!(adapter instanceof FileSystemAdapter)) {
+					new Notice(
+						`Adapter is not a FileSystemAdapter instance.\nGot: ${adapter.constructor.name}`,
+					);
+					return;
+				}
+				const vaultPath = adapter.getBasePath();
+				const brainRoot = findBrainRoot(vaultPath);
+				if (brainRoot === null) {
+					new Notice('No brain root found, using vault only.');
+				}
+				startGeminiSession(
+					produceInstructions(
+						getClaudePaths(vaultPath, brainRoot ?? vaultPath),
+					),
+				);
 			},
 		});
 	}

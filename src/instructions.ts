@@ -41,8 +41,10 @@ export function getClaudePaths(dir: string, root: string): string[] {
 /**
  * Takes CLAUDE.md file paths and returns text-instructions of each one.
  * @param paths - list of seniority-first claude.md instances
- * @returns - list of text instructions, seniority-first.
+ * @returns - a string of all text instructions from different paths.
  */
-export function produceInstructions(paths: string[]): string[] {
-	return paths.map((p) => fs.readFileSync(p, 'utf-8'));
+export function produceInstructions(paths: string[]): string {
+	return paths
+		.map((p) => `# From: ${p}\n${fs.readFileSync(p, 'utf-8')}`)
+		.join(`\n\n`);
 }

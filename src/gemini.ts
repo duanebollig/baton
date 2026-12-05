@@ -25,11 +25,15 @@ function toModelOutput(raw: unknown): ModelOutput {
 	};
 }
 
+export function startGeminiSession(instructions: string): void {
+	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
+	fs.writeFileSync(path.join(BATON_DIRECTORY, 'AGENTS.md'), instructions);
+}
+
 const execFileAsync = promisify(execFile);
 export async function askGemini(prompt: string): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
-		fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
 		const { stdout } = await execFileAsync(
 			AGY,
 			['-p', prompt, '--output-format', 'json'],
