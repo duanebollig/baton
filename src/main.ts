@@ -49,9 +49,8 @@ export default class BatonPlugin extends Plugin {
 			name: 'Prompt Gemini',
 			callback: async () => {
 				const reply = await askGemini(
-					'whats your current worknig directory?',
+					'my favorite number is 7',
 				);
-				console.log(reply.output.response);
 			},
 		});
 		this.addCommand({
@@ -78,10 +77,9 @@ export default class BatonPlugin extends Plugin {
 					new Notice('No brain root found, using vault only.');
 				}
 				const reply = await askClaude(
-					'what should you do if i ask you to write code for me?',
+					'my favorite number is 5',
 					paths.vaultPath,
 				);
-			console.log(reply.output.response);
 			},
 		});
 	}

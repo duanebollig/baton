@@ -14,6 +14,7 @@ interface RawAgyOutput {
 	response: string;
 	status: string;
 	error?: string;
+    conversation_id: string
 }
 
 function toModelOutput(raw: unknown): ModelOutput {
@@ -22,6 +23,7 @@ function toModelOutput(raw: unknown): ModelOutput {
 		response: data.response ?? '',
 		status: data.status === 'SUCCESS' ? 'SUCCESS' : 'ERROR',
 		error: data.error,
+        sessionId: data.conversation_id === '' ? undefined : data.conversation_id,
 	};
 }
 
@@ -31,12 +33,17 @@ export function startGeminiSession(instructions: string): void {
 }
 
 const execFileAsync = promisify(execFile);
-export async function askGemini(prompt: string): Promise<PromptRecord> {
+
+export async function askGemini(prompt: string, sessionId?: string): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
+        const execList = ['-p', prompt, '--output-format', 'json'];
+        if (sessionId) {
+            execList.push('--conversation', sessionId);
+        }
 		const { stdout } = await execFileAsync(
 			AGY,
-			['-p', prompt, '--output-format', 'json'],
+			execList,
 			{ cwd: BATON_DIRECTORY },
 		);
 		return { timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };

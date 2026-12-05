@@ -2,6 +2,7 @@ export interface ModelOutput {
 	response: string;
 	status: 'SUCCESS' | 'ERROR';
 	error?: string;
+    sessionId?: string
 }
 
 export interface PromptRecord {
