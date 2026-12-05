@@ -1,6 +1,6 @@
 export interface ModelOutput {
 	response: string;
-	status: string;
+	status: 'SUCCESS' | 'ERROR';
 	error?: string;
 }
 

@@ -41,8 +41,10 @@ export default class BatonPlugin extends Plugin {
 			id: 'prompt-gemini',
 			name: 'Prompt Gemini',
 			callback: async () => {
-				const reply = await askGemini('say hi');
-				console.log(reply.output.status);
+				const reply = await askGemini(
+					'whats your current worknig directory?',
+				);
+				console.log(reply.output.response);
 			},
 		});
 	}

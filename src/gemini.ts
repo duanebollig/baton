@@ -1,12 +1,14 @@
 import { execFile } from 'child_process';
-import { promisify } from 'util';
-import { ModelOutput, PromptRecord, CliExecError } from './types';
+import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { promisify } from 'util';
+
+import { ModelOutput, PromptRecord } from './types';
 import { extractCliError } from './utils';
 
 const AGY = path.join(os.homedir(), '.local', 'bin', 'agy');
-const execFileAsync = promisify(execFile);
+const BATON_DIRECTORY = path.join(os.tmpdir(), 'baton');
 
 interface RawAgyOutput {
 	response: string;
@@ -17,21 +19,22 @@ interface RawAgyOutput {
 function toModelOutput(raw: unknown): ModelOutput {
 	const data = raw as RawAgyOutput;
 	return {
-		response: data.response,
-		status: data.status,
+		response: data.response ?? '',
+		status: data.status === 'SUCCESS' ? 'SUCCESS' : 'ERROR',
 		error: data.error,
 	};
 }
 
+const execFileAsync = promisify(execFile);
 export async function askGemini(prompt: string): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
-		const { stdout } = await execFileAsync(AGY, [
-			'-p',
-			prompt,
-			'--output-format',
-			'json',
-		]);
+		fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
+		const { stdout } = await execFileAsync(
+			AGY,
+			['-p', prompt, '--output-format', 'json'],
+			{ cwd: BATON_DIRECTORY },
+		);
 		return { timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
 	} catch (error: unknown) {
 		return {

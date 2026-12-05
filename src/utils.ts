@@ -16,7 +16,9 @@ export function extractCliError(
 	if (execError.stdout) {
 		try {
 			return parseStdout(JSON.parse(execError.stdout));
-		} catch {}
+		} catch {
+			// stdout wasn't JSON, fall through
+		}
 	}
 	const fallbackMessage =
 		execError.stderr?.trim() ||
