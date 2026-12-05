@@ -4,6 +4,7 @@ import {
 	getClaudePaths,
 	produceInstructions,
 } from './instructions';
+import { askGemini } from './gemini';
 
 export default class BatonPlugin extends Plugin {
 	async onload() {
@@ -34,6 +35,14 @@ export default class BatonPlugin extends Plugin {
 				);
 				const claudeInstructions = produceInstructions(claudePaths);
 				console.log(claudeInstructions);
+			},
+		});
+		this.addCommand({
+			id: 'prompt-gemini',
+			name: 'Prompt Gemini',
+			callback: async () => {
+				const reply = await askGemini('say hi');
+				console.log(reply.output.status);
 			},
 		});
 	}
