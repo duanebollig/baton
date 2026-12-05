@@ -46,9 +46,10 @@ export async function askGemini(prompt: string, sessionId?: string): Promise<Pro
 			execList,
 			{ cwd: BATON_DIRECTORY },
 		);
-		return { timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
+		return { model: 'gemini', timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
 	} catch (error: unknown) {
 		return {
+            model: 'gemini',
 			timestamp,
 			prompt,
 			output: extractCliError(error, toModelOutput),

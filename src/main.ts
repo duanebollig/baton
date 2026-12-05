@@ -6,6 +6,7 @@ import {
 } from './instructions';
 import { askGemini, startGeminiSession } from './gemini';
 import { askClaude } from './claude';
+import { Session } from './session';
 
 export default class BatonPlugin extends Plugin {
 	getVaultAndRootPaths(): { vaultPath: string; brainPath: string | null } {
@@ -82,5 +83,19 @@ export default class BatonPlugin extends Plugin {
 				);
 			},
 		});
+		this.addCommand({
+			id: 'start-session',
+			name: 'Start Session',
+			callback: async () => {
+				const paths= this.getVaultAndRootPaths();
+				if (paths.brainPath === null) {
+					new Notice('No brain root found, using vault only.');
+				}
+				const session = new Session(paths.vaultPath);
+				console.log((await session.ask('claude', 'my favorite number is 6')).output.response);
+				console.log((await session.ask('claude', 'what is 2+2?')).output.response);
+				console.log((await session.ask('claude', 'what is my favorite number?')).output.response);
+			}
+		})
 	}
 }

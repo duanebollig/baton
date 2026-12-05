@@ -1,3 +1,5 @@
+export type ModelName = 'claude' | 'gemini';
+
 export interface ModelOutput {
 	response: string;
 	status: 'SUCCESS' | 'ERROR';
@@ -6,6 +8,7 @@ export interface ModelOutput {
 }
 
 export interface PromptRecord {
+    model: ModelName
 	timestamp: string;
 	prompt: string;
 	output: ModelOutput;

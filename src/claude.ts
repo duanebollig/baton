@@ -43,12 +43,14 @@ export async function askClaude(
 			execList,
 			{ cwd: vaultPath },
 		);
-		return { timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
+		return { model: 'claude', timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
 	} catch (error: unknown) {
 		return {
+            model: 'claude',
 			timestamp,
 			prompt,
 			output: extractCliError(error, toModelOutput),
+            
 		};
 	}
 }
