@@ -4,7 +4,6 @@ import {
 	getClaudePaths,
 	produceInstructions,
 } from './instructions';
-import { Session } from './session';
 import { BatonView, VIEW_ID } from './view';
 
 export default class BatonPlugin extends Plugin {
@@ -23,10 +22,19 @@ export default class BatonPlugin extends Plugin {
 		};
 	}
 	async onload() {
-		this.registerView(VIEW_ID, (leaf) => new BatonView(leaf));
+		this.registerView(VIEW_ID, (leaf) => {
+			const { vaultPath, brainPath } = this.getVaultAndRootPaths();
+			if (brainPath === null) {
+				new Notice('No brain root found, using vault only.');
+			}
+			const instructions = produceInstructions(
+				getClaudePaths(vaultPath, brainPath ?? vaultPath),
+			);
+			return new BatonView(leaf, vaultPath, instructions);
+		});
 		this.addCommand({
-			id: 'open-baton',
-			name: 'Open Baton',
+			id: 'open-view',
+			name: 'Open chat',
 			callback: async () => {
 				const { workspace } = this.app;
 				let leaf = workspace.getLeavesOfType(VIEW_ID)[0];
@@ -36,7 +44,7 @@ export default class BatonPlugin extends Plugin {
 					await right.setViewState({ type: VIEW_ID, active: true });
 					leaf = right;
 				}
-				workspace.revealLeaf(leaf);
+				void workspace.revealLeaf(leaf);
 			},
 		});
 	}

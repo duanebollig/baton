@@ -1,15 +1,131 @@
-import { ItemView } from 'obsidian';
+import {
+	ButtonComponent,
+	DropdownComponent,
+	ItemView,
+	MarkdownRenderer,
+	TextAreaComponent,
+	WorkspaceLeaf,
+} from 'obsidian';
+import { Session } from './session';
+import { ModelName } from './types';
 
 export const VIEW_ID = 'baton-view';
 
+const MODEL_LABELS: Record<ModelName, string> = {
+	claude: 'Claude',
+	gemini: 'Gemini',
+};
+
 export class BatonView extends ItemView {
+	private readonly session: Session;
+	private messagesEl!: HTMLDivElement;
+	private input!: TextAreaComponent;
+	private model!: DropdownComponent;
+	private goButton!: ButtonComponent;
+	private busy = false;
+
+	constructor(leaf: WorkspaceLeaf, vaultPath: string, instructions: string) {
+		super(leaf);
+		this.session = new Session(vaultPath, instructions);
+	}
+
 	getViewType(): string {
 		return VIEW_ID;
 	}
+
 	getDisplayText(): string {
 		return 'Baton';
 	}
+
+	getIcon(): string {
+		return 'message-square';
+	}
+
 	protected async onOpen(): Promise<void> {
-		this.contentEl.setText('Baton is open');
+		this.contentEl.empty();
+		this.contentEl.addClass('baton-view');
+
+		this.messagesEl = this.contentEl.createDiv({ cls: 'baton-messages' });
+
+		const inputArea = this.contentEl.createDiv({ cls: 'baton-input' });
+		this.input = new TextAreaComponent(inputArea).setPlaceholder(
+			'Ask something… (Enter to send, Shift+Enter for a new line)',
+		);
+		this.input.inputEl.addClass('baton-textarea');
+		this.registerDomEvent(this.input.inputEl, 'keydown', (e) => {
+			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+				e.preventDefault();
+				void this.send();
+			}
+		});
+
+		const controls = inputArea.createDiv({ cls: 'baton-controls' });
+		this.model = new DropdownComponent(controls);
+		for (const [name, label] of Object.entries(MODEL_LABELS)) {
+			this.model.addOption(name, label);
+		}
+		this.goButton = new ButtonComponent(controls)
+			.setButtonText('Go')
+			.setCta()
+			.onClick(() => void this.send());
+	}
+
+	private async send(): Promise<void> {
+		const prompt = this.input.getValue().trim();
+		if (!prompt || this.busy) return;
+
+		const model = this.model.getValue() as ModelName;
+		this.setBusy(true);
+		this.input.setValue('');
+
+		this.addMessage('user', 'You', prompt);
+		const pending = this.addMessage(
+			'model',
+			MODEL_LABELS[model],
+			'Thinking…',
+		);
+
+		const record = await this.session.ask(model, prompt);
+		pending.remove();
+		if (record.output.status === 'SUCCESS') {
+			this.addMessage(
+				'model',
+				MODEL_LABELS[model],
+				record.output.response,
+			);
+		} else {
+			this.addMessage(
+				'error',
+				`${MODEL_LABELS[model]} · error`,
+				record.output.response || 'Unknown error',
+			);
+		}
+		this.setBusy(false);
+		this.input.inputEl.focus();
+	}
+
+	private addMessage(
+		kind: 'user' | 'model' | 'error',
+		author: string,
+		text: string,
+	): HTMLDivElement {
+		const el = this.messagesEl.createDiv({
+			cls: `baton-message baton-message-${kind}`,
+		});
+		el.createDiv({ cls: 'baton-author', text: author });
+		const body = el.createDiv({ cls: 'baton-body' });
+		if (kind === 'model') {
+			void MarkdownRenderer.render(this.app, text, body, '', this);
+		} else {
+			body.setText(text);
+		}
+		this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+		return el;
+	}
+
+	private setBusy(busy: boolean): void {
+		this.busy = busy;
+		this.goButton.setDisabled(busy);
+		this.model.setDisabled(busy);
 	}
 }

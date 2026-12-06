@@ -1,8 +1,73 @@
-/*
+.baton-view {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0 !important;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.baton-messages {
+	flex: 1;
+	overflow-y: auto;
+	padding: var(--size-4-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+}
 
-If your plugin does not need CSS, delete this file.
+.baton-message {
+	max-width: 85%;
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-m);
+	user-select: text;
+}
 
-*/
+.baton-message-user {
+	align-self: flex-end;
+	background: var(--background-modifier-hover);
+	white-space: pre-wrap;
+}
+
+.baton-message-model {
+	align-self: flex-start;
+}
+
+.baton-message-error {
+	align-self: flex-start;
+	border: 1px solid var(--text-error);
+	color: var(--text-error);
+	white-space: pre-wrap;
+}
+
+.baton-author {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: var(--size-4-1);
+}
+
+.baton-body > :first-child {
+	margin-top: 0;
+}
+
+.baton-body > :last-child {
+	margin-bottom: 0;
+}
+
+.baton-input {
+	border-top: 1px solid var(--background-modifier-border);
+	padding: var(--size-4-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.baton-textarea {
+	width: 100%;
+	min-height: 4em;
+	resize: vertical;
+}
+
+.baton-controls {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
