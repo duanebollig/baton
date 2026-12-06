@@ -28,7 +28,7 @@ export function getBrainRoot(dir: string): string | null {
  */
 export function getInstructionPaths(dir: string): string[] {
 	const paths: string[] = [];
-    const root = getBrainRoot(dir) ?? dir;
+	const root = getBrainRoot(dir) ?? dir;
 	while (true) {
 		const possibleInstruction = path.join(dir, INSTRUCTIONS_FILENAME);
 		fs.existsSync(possibleInstruction) && paths.push(possibleInstruction);
@@ -46,7 +46,8 @@ export function getInstructionPaths(dir: string): string[] {
  * @param paths - list of seniority-first INSTRUCTIONS.md instances
  * @returns - a string of all text instructions from different paths.
  */
-export function buildInstructions(paths: string[]): string {
+export function buildInstructions(paths: string[]): string | undefined {
+	if (paths.length === 0) return undefined;
 	return paths
 		.map((p) => `# From: ${p}\n${fs.readFileSync(p, 'utf-8')}`)
 		.join(`\n\n`);

@@ -54,9 +54,7 @@ export class Session {
 	}
 
 	private setSessionId(model: ModelName, response: PromptRecord): void {
-		if (!this.sessionIds[model]) {
-			this.sessionIds[model] = response.output.sessionId;
-		}
+		this.sessionIds[model] ??= response.output.sessionId;
 	}
 
 	private getNowTimestamp(): { date: string; time: string } {
@@ -70,24 +68,26 @@ export class Session {
 
 	private buildPromptFor(model: ModelName, prompt: string): string {
 		const promptBlocks = [];
-		let userPrompt = prompt;
+		const base = !this.sessionIds[model] ? this.buildBase() : '';
+		base && promptBlocks.push(base);
+
 		const missingTurns = this.getMissingTurns(model);
-		if (missingTurns) {
-			promptBlocks.push(missingTurns);
-			userPrompt = `Answer this prompt: ${prompt}`;
-		}
+		missingTurns && promptBlocks.push(missingTurns);
+
+		const userPrompt =
+			promptBlocks.length > 0
+				? `Answer the following prompt: ${prompt}`
+				: prompt;
 		promptBlocks.push(userPrompt);
+
 		return promptBlocks.join('\n');
 	}
 
 	private getMissingTurns(model: ModelName): string | undefined {
 		const missingRecords: PromptRecord[] = [];
 		for (let i = this.records.length - 1; i >= 0; i--) {
-			if (this.records[i]!.model !== model) {
-				missingRecords.push(this.records[i]!);
-			} else {
-				break;
-			}
+			if (this.records[i]!.model === model) break;
+            missingRecords.push(this.records[i]!);
 		}
 		if (missingRecords.length === 0) {
 			return;
@@ -101,13 +101,11 @@ export class Session {
 		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
 	}
 
-    private loadInstructions(): string {
-        return buildInstructions(getInstructionPaths(this.vaultPath));
-    }
+	private loadInstructions(): string | undefined {
+		return buildInstructions(getInstructionPaths(this.vaultPath));
+	}
 
-    private buildBase(): string[] {
-        return [
-            this.loadInstructions(),
-        ];
-    }
+	private buildBase(): string {
+		return [this.loadInstructions()].filter(Boolean).join('\n');
+	}
 }

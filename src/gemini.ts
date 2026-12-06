@@ -30,11 +30,11 @@ function toModelOutput(raw: unknown): ModelOutput {
 const execFileAsync = promisify(execFile);
 
 export async function askGemini(
-    prompt: string,
+	prompt: string,
 	toSend: string,
 	sessionId?: string,
 ): Promise<PromptRecord> {
-    fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
+	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
 	const timestamp = new Date().toISOString();
 	try {
 		const execList = ['-p', toSend, '--output-format', 'json'];
