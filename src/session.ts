@@ -9,7 +9,7 @@ export class Session {
 
 	constructor(vaultPath: string, instructions: string) {
 		this.vaultPath = vaultPath;
-        startGeminiSession(instructions);
+		startGeminiSession(instructions);
 	}
 
 	public getVaultPath(): string {
@@ -72,6 +72,7 @@ export class Session {
 		}
 		const missingTurns = missingRecords.reverse().map((r) => ({
 			model: r.model,
+			status: r.output.status,
 			prompt: r.prompt,
 			response: r.output.response,
 		}));

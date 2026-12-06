@@ -2,7 +2,7 @@
 	"id": "baton",
 	"name": "Baton",
 	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
+	"minAppVersion": "1.7.2",
 	"description": "Use different AI models in-session. (Claude & Gemini currently).",
 	"author": "Duane Bollig",
 	"isDesktopOnly": true
