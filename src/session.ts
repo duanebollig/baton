@@ -1,5 +1,5 @@
 import { askClaude } from './claude';
-import { askGemini } from './gemini';
+import { askGemini, startGeminiSession } from './gemini';
 import { ModelName, PromptRecord } from './types';
 
 export class Session {
@@ -7,8 +7,9 @@ export class Session {
 	private sessionIds: Partial<Record<ModelName, string>> = {};
 	private readonly vaultPath: string;
 
-	constructor(vaultPath: string) {
+	constructor(vaultPath: string, instructions: string) {
 		this.vaultPath = vaultPath;
+        startGeminiSession(instructions);
 	}
 
 	public getVaultPath(): string {
@@ -45,17 +46,17 @@ export class Session {
 		}
 	}
 
-    private buildPromptFor(model: ModelName, prompt: string): string {
-        const promptBlocks = [];
-        let userPrompt = prompt;
-        const missingTurns = this.getMissingTurns(model);
-        if (missingTurns) {
-            promptBlocks.push(missingTurns);
-            userPrompt = `Answer this prompt: ${prompt}`;
-        }
-        promptBlocks.push(userPrompt);
-        return promptBlocks.join('\n');
-    }
+	private buildPromptFor(model: ModelName, prompt: string): string {
+		const promptBlocks = [];
+		let userPrompt = prompt;
+		const missingTurns = this.getMissingTurns(model);
+		if (missingTurns) {
+			promptBlocks.push(missingTurns);
+			userPrompt = `Answer this prompt: ${prompt}`;
+		}
+		promptBlocks.push(userPrompt);
+		return promptBlocks.join('\n');
+	}
 
 	public getMissingTurns(model: ModelName): string | undefined {
 		const missingRecords: PromptRecord[] = [];
@@ -66,9 +67,9 @@ export class Session {
 				break;
 			}
 		}
-        if (missingRecords.length === 0) {
-            return;
-        }
+		if (missingRecords.length === 0) {
+			return;
+		}
 		const missingTurns = missingRecords.reverse().map((r) => ({
 			model: r.model,
 			prompt: r.prompt,

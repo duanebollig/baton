@@ -4,9 +4,8 @@ import {
 	getClaudePaths,
 	produceInstructions,
 } from './instructions';
-import { askGemini, startGeminiSession } from './gemini';
-import { askClaude } from './claude';
 import { Session } from './session';
+import { BatonView, VIEW_ID } from './view';
 
 export default class BatonPlugin extends Plugin {
 	getVaultAndRootPaths(): { vaultPath: string; brainPath: string | null } {
@@ -24,31 +23,20 @@ export default class BatonPlugin extends Plugin {
 		};
 	}
 	async onload() {
+		this.registerView(VIEW_ID, (leaf) => new BatonView(leaf));
 		this.addCommand({
-			id: 'start-session',
-			name: 'Start Session',
+			id: 'open-baton',
+			name: 'Open Baton',
 			callback: async () => {
-				const paths = this.getVaultAndRootPaths();
-				if (paths.brainPath === null) {
-					new Notice('No brain root found, using vault only.');
+				const { workspace } = this.app;
+				let leaf = workspace.getLeavesOfType(VIEW_ID)[0];
+				if (!leaf) {
+					const right = workspace.getRightLeaf(false);
+					if (!right) return;
+					await right.setViewState({ type: VIEW_ID, active: true });
+					leaf = right;
 				}
-				const session = new Session(paths.vaultPath);
-				console.log(
-					(await session.ask('claude', 'say 1. (nothing else)'))
-						.output.response,
-				);
-				console.log(
-					(await session.ask('claude', 'say hello. (nothing else)'))
-						.output.response,
-				);
-				console.log(
-					(await session.ask('claude', 'say duane. (nothing else)'))
-						.output.response,
-				);
-				console.log(
-					(await session.ask('gemini', 'what number did i make you say?'))
-						.output.response,
-				);
+				workspace.revealLeaf(leaf);
 			},
 		});
 	}
