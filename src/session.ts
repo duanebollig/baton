@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import { askClaude } from './claude';
 import { askGemini, startGeminiSession } from './gemini';
 import { ModelName, PromptRecord } from './types';
+import { getBrainRoot, getInstructionPaths, buildInstructions } from './instructions';
 
 export class Session {
 	private records: PromptRecord[] = [];
