@@ -1,9 +1,5 @@
 import { Plugin, Notice, FileSystemAdapter } from 'obsidian';
-import {
-	getBrainRoot,
-	getInstructionPaths,
-	buildInstructions,
-} from './instructions';
+import { getBrainRoot } from './instructions';
 import { BatonView, VIEW_ID } from './view';
 
 export default class BatonPlugin extends Plugin {
@@ -27,15 +23,7 @@ export default class BatonPlugin extends Plugin {
 			if (brainPath === null) {
 				new Notice('No brain root found, using vault only.');
 			}
-			const instructions = buildInstructions(
-				getInstructionPaths(vaultPath),
-			);
-			return new BatonView(
-				leaf,
-				vaultPath,
-				instructions,
-				brainPath ?? vaultPath,
-			);
+			return new BatonView(leaf, vaultPath, brainPath ?? vaultPath);
 		});
 		this.addCommand({
 			id: 'open-view',

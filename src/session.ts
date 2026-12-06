@@ -2,9 +2,9 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 import { askClaude } from './claude';
-import { askGemini, startGeminiSession } from './gemini';
+import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
-import { getBrainRoot, getInstructionPaths, buildInstructions } from './instructions';
+import { getInstructionPaths, buildInstructions } from './instructions';
 
 export class Session {
 	private records: PromptRecord[] = [];
@@ -12,11 +12,10 @@ export class Session {
 	private readonly vaultPath: string;
 	private readonly transcriptFile: string;
 
-	constructor(vaultPath: string, instructions: string, brainRoot: string) {
+	constructor(vaultPath: string, brainRoot: string) {
 		this.vaultPath = vaultPath;
 		const transcriptsPath = path.join(brainRoot, 'Transcripts');
 		fs.mkdirSync(transcriptsPath, { recursive: true });
-		startGeminiSession(instructions);
 		const stamp = this.getNowTimestamp();
 
 		this.transcriptFile = path.join(
@@ -101,4 +100,14 @@ export class Session {
 		}));
 		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
 	}
+
+    private loadInstructions(): string {
+        return buildInstructions(getInstructionPaths(this.vaultPath));
+    }
+
+    private buildBase(): string[] {
+        return [
+            this.loadInstructions(),
+        ];
+    }
 }

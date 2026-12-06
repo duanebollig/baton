@@ -30,7 +30,6 @@ export class BatonView extends ItemView {
 	constructor(
 		leaf: WorkspaceLeaf,
 		private readonly vaultPath: string,
-		private readonly instructions: string,
 		private readonly brainRoot: string,
 	) {
 		super(leaf);
@@ -38,7 +37,7 @@ export class BatonView extends ItemView {
 	}
 
 	private newSession(): Session {
-		return new Session(this.vaultPath, this.instructions, this.brainRoot);
+		return new Session(this.vaultPath, this.brainRoot);
 	}
 
 	getViewType(): string {
