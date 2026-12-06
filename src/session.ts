@@ -16,11 +16,9 @@ export class Session {
         const transcriptsPath = path.join(brainRoot, 'Transcripts');
         fs.mkdirSync(transcriptsPath, { recursive: true });
         startGeminiSession(instructions);
+        const stamp = this.getNowTimestamp();
 
-        const now = new Date();
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-        this.transcriptFile = path.join(transcriptsPath, `${stamp}.jsonl`);
+        this.transcriptFile = path.join(transcriptsPath, `${stamp.date}_${stamp.time}.jsonl`);
     }
 
 	public getVaultPath(): string {
@@ -51,12 +49,21 @@ export class Session {
         fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
 		return response;
 	}
-
+    
 	private setSessionId(model: ModelName, response: PromptRecord): void {
 		if (!this.sessionIds[model]) {
 			this.sessionIds[model] = response.output.sessionId;
 		}
 	}
+
+    private getNowTimestamp(): { date: string, time: string} {
+        const now = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return {
+            date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+            time: `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`,
+        }
+    }
 
 	private buildPromptFor(model: ModelName, prompt: string): string {
 		const promptBlocks = [];
@@ -70,7 +77,7 @@ export class Session {
 		return promptBlocks.join('\n');
 	}
 
-	public getMissingTurns(model: ModelName): string | undefined {
+	private getMissingTurns(model: ModelName): string | undefined {
 		const missingRecords: PromptRecord[] = [];
 		for (let i = this.records.length - 1; i >= 0; i--) {
 			if (this.records[i]!.model !== model) {
