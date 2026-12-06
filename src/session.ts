@@ -1,37 +1,79 @@
-import { askClaude } from "./claude";
-import { askGemini } from "./gemini";
-import { ModelName, PromptRecord } from "./types";
+import { askClaude } from './claude';
+import { askGemini } from './gemini';
+import { ModelName, PromptRecord } from './types';
 
 export class Session {
-    private records: PromptRecord[] = [];
-    private sessionIds: Partial<Record<ModelName, string>> = {};
-    private readonly vaultPath: string;
+	private records: PromptRecord[] = [];
+	private sessionIds: Partial<Record<ModelName, string>> = {};
+	private readonly vaultPath: string;
 
-    constructor(vaultPath: string) {
-        this.vaultPath = vaultPath;
-    }
+	constructor(vaultPath: string) {
+		this.vaultPath = vaultPath;
+	}
 
-    public getVaultPath(): string {
-        return this.vaultPath;
-    }
+	public getVaultPath(): string {
+		return this.vaultPath;
+	}
 
-    public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
-        let response: PromptRecord;
-        switch (model) {
-            case 'claude':
-                response = await askClaude(prompt, this.vaultPath, this.sessionIds[model]);
-                break;
-            case 'gemini':
-                response = await askGemini(prompt, this.sessionIds[model]);
-                break;
+	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
+		let response: PromptRecord;
+		switch (model) {
+			case 'claude':
+				response = await askClaude(
+					prompt,
+					this.buildPromptFor(model, prompt),
+					this.vaultPath,
+					this.sessionIds[model],
+				);
+				break;
+			case 'gemini':
+				response = await askGemini(
+					prompt,
+					this.buildPromptFor(model, prompt),
+					this.sessionIds[model],
+				);
+				break;
+		}
+		this.records.push(response);
+		this.setSessionId(model, response);
+		return response;
+	}
+
+	private setSessionId(model: ModelName, response: PromptRecord): void {
+		if (!this.sessionIds[model]) {
+			this.sessionIds[model] = response.output.sessionId;
+		}
+	}
+
+    private buildPromptFor(model: ModelName, prompt: string): string {
+        const promptBlocks = [];
+        let userPrompt = prompt;
+        const missingTurns = this.getMissingTurns(model);
+        if (missingTurns) {
+            promptBlocks.push(missingTurns);
+            userPrompt = `Answer this prompt: ${prompt}`;
         }
-        this.records.push(response);
-        this.setSessionId(model, response);
-        return response;
+        promptBlocks.push(userPrompt);
+        return promptBlocks.join('\n');
     }
-    private setSessionId(model: ModelName, response: PromptRecord): void {
-        if (!this.sessionIds[model]) {
-            this.sessionIds[model] = response.output.sessionId;
+
+	public getMissingTurns(model: ModelName): string | undefined {
+		const missingRecords: PromptRecord[] = [];
+		for (let i = this.records.length - 1; i >= 0; i--) {
+			if (this.records[i]!.model !== model) {
+				missingRecords.push(this.records[i]!);
+			} else {
+				break;
+			}
+		}
+        if (missingRecords.length === 0) {
+            return;
         }
-    }
+		const missingTurns = missingRecords.reverse().map((r) => ({
+			model: r.model,
+			prompt: r.prompt,
+			response: r.output.response,
+		}));
+		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
+	}
 }

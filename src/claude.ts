@@ -11,17 +11,16 @@ const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
 interface RawClaudeOutput {
 	result: string;
 	is_error: boolean;
-    session_id: string
+	session_id: string;
 }
 
 function toModelOutput(raw: unknown): ModelOutput {
 	const data = raw as RawClaudeOutput;
-    const isOk = !data.is_error;
+	const isOk = !data.is_error;
 	return {
-		response: (data.result && isOk) ? data.result : '',
+		response: data.result,
 		status: isOk ? 'SUCCESS' : 'ERROR',
-		error: !isOk ? data.result : undefined,
-        sessionId: data.session_id,
+		sessionId: data.session_id,
 	};
 }
 
@@ -29,28 +28,31 @@ const execFileAsync = promisify(execFile);
 
 export async function askClaude(
 	prompt: string,
+	toSend: string,
 	vaultPath: string,
-    sessionId?: string
+	sessionId?: string,
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
-        const execList = ['-p', prompt, '--output-format', 'json']
-        if (sessionId) {
-            execList.push('--resume', sessionId);
-        }
-		const { stdout } = await execFileAsync(
-			CLAUDE,
-			execList,
-			{ cwd: vaultPath },
-		);
-		return { model: 'claude', timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
+		const execList = ['-p', toSend, '--output-format', 'json'];
+		if (sessionId) {
+			execList.push('--resume', sessionId);
+		}
+		const { stdout } = await execFileAsync(CLAUDE, execList, {
+			cwd: vaultPath,
+		});
+		return {
+			model: 'claude',
+			timestamp,
+			prompt,
+			output: toModelOutput(JSON.parse(stdout)),
+		};
 	} catch (error: unknown) {
 		return {
-            model: 'claude',
+			model: 'claude',
 			timestamp,
 			prompt,
 			output: extractCliError(error, toModelOutput),
-            
 		};
 	}
 }

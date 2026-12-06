@@ -14,16 +14,16 @@ interface RawAgyOutput {
 	response: string;
 	status: string;
 	error?: string;
-    conversation_id: string
+	conversation_id: string;
 }
 
 function toModelOutput(raw: unknown): ModelOutput {
 	const data = raw as RawAgyOutput;
 	return {
-		response: data.response ?? '',
+		response: data.error ?? data.response,
 		status: data.status === 'SUCCESS' ? 'SUCCESS' : 'ERROR',
-		error: data.error,
-        sessionId: data.conversation_id === '' ? undefined : data.conversation_id,
+		sessionId:
+			data.conversation_id === '' ? undefined : data.conversation_id,
 	};
 }
 
@@ -34,22 +34,29 @@ export function startGeminiSession(instructions: string): void {
 
 const execFileAsync = promisify(execFile);
 
-export async function askGemini(prompt: string, sessionId?: string): Promise<PromptRecord> {
+export async function askGemini(
+	prompt: string,
+	toSend: string,
+	sessionId?: string,
+): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
-        const execList = ['-p', prompt, '--output-format', 'json'];
-        if (sessionId) {
-            execList.push('--conversation', sessionId);
-        }
-		const { stdout } = await execFileAsync(
-			AGY,
-			execList,
-			{ cwd: BATON_DIRECTORY },
-		);
-		return { model: 'gemini', timestamp, prompt, output: toModelOutput(JSON.parse(stdout)) };
+		const execList = ['-p', toSend, '--output-format', 'json'];
+		if (sessionId) {
+			execList.push('--conversation', sessionId);
+		}
+		const { stdout } = await execFileAsync(AGY, execList, {
+			cwd: BATON_DIRECTORY,
+		});
+		return {
+			model: 'gemini',
+			timestamp,
+			prompt,
+			output: toModelOutput(JSON.parse(stdout)),
+		};
 	} catch (error: unknown) {
 		return {
-            model: 'gemini',
+			model: 'gemini',
 			timestamp,
 			prompt,
 			output: extractCliError(error, toModelOutput),

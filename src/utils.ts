@@ -2,9 +2,8 @@ import { ModelOutput, CliExecError } from './types';
 
 export function createErrorOutput(message: string): ModelOutput {
 	return {
-		response: '',
+		response: message,
 		status: 'ERROR',
-		error: message,
 	};
 }
 
