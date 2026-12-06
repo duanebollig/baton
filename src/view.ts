@@ -3,6 +3,7 @@ import {
 	DropdownComponent,
 	ItemView,
 	MarkdownRenderer,
+	Notice,
 	TextAreaComponent,
 	WorkspaceLeaf,
 } from 'obsidian';
@@ -17,21 +18,27 @@ const MODEL_LABELS: Record<ModelName, string> = {
 };
 
 export class BatonView extends ItemView {
-	private readonly session: Session;
+	private session: Session;
+	private turns = 0;
 	private messagesEl!: HTMLDivElement;
 	private input!: TextAreaComponent;
 	private model!: DropdownComponent;
 	private goButton!: ButtonComponent;
+	private newButton!: ButtonComponent;
 	private busy = false;
 
 	constructor(
 		leaf: WorkspaceLeaf,
-		vaultPath: string,
-		instructions: string,
-		brainRoot: string,
+		private readonly vaultPath: string,
+		private readonly instructions: string,
+		private readonly brainRoot: string,
 	) {
 		super(leaf);
-		this.session = new Session(vaultPath, instructions, brainRoot);
+		this.session = this.newSession();
+	}
+
+	private newSession(): Session {
+		return new Session(this.vaultPath, this.instructions, this.brainRoot);
 	}
 
 	getViewType(): string {
@@ -69,7 +76,11 @@ export class BatonView extends ItemView {
 		for (const [name, label] of Object.entries(MODEL_LABELS)) {
 			this.model.addOption(name, label);
 		}
-		this.goButton = new ButtonComponent(controls)
+		const buttons = controls.createDiv({ cls: 'baton-buttons' });
+		this.newButton = new ButtonComponent(buttons)
+			.setButtonText('New session')
+			.onClick(() => this.startNewSession());
+		this.goButton = new ButtonComponent(buttons)
 			.setButtonText('Go')
 			.setCta()
 			.onClick(() => void this.send());
@@ -91,6 +102,7 @@ export class BatonView extends ItemView {
 		);
 
 		const record = await this.session.ask(model, prompt);
+		this.turns++;
 		pending.remove();
 		if (record.output.status === 'SUCCESS') {
 			this.addMessage(
@@ -128,9 +140,23 @@ export class BatonView extends ItemView {
 		return el;
 	}
 
+	private startNewSession(): void {
+		if (this.busy) return;
+		if (this.turns === 0) {
+			new Notice('Already a new session.');
+			return;
+		}
+		this.session = this.newSession();
+		new Notice('New session started.');
+		this.turns = 0;
+		this.messagesEl.empty();
+		this.input.inputEl.focus();
+	}
+
 	private setBusy(busy: boolean): void {
 		this.busy = busy;
 		this.goButton.setDisabled(busy);
+		this.newButton.setDisabled(busy);
 		this.model.setDisabled(busy);
 	}
 }
