@@ -1,7 +1,7 @@
 import { Plugin, Notice, FileSystemAdapter } from 'obsidian';
 import {
 	findBrainRoot,
-	getClaudePaths,
+	getInstructionPaths,
 	produceInstructions,
 } from './instructions';
 import { BatonView, VIEW_ID } from './view';
@@ -28,7 +28,7 @@ export default class BatonPlugin extends Plugin {
 				new Notice('No brain root found, using vault only.');
 			}
 			const instructions = produceInstructions(
-				getClaudePaths(vaultPath, brainPath ?? vaultPath),
+				getInstructionPaths(vaultPath, brainPath ?? vaultPath),
 			);
 			return new BatonView(
 				leaf,

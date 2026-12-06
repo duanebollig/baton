@@ -1,6 +1,9 @@
 import * as path from 'path';
 import * as fs from 'fs';
 
+const BRAIN_MD_FILENAME = 'brain.md';
+const INSTRUCTIONS_FILENAME = 'INSTRUCTIONS.md';
+
 /**
  * Finds the root of the brain from any directory.
  * @param dir - directory
@@ -8,7 +11,7 @@ import * as fs from 'fs';
  */
 export function findBrainRoot(dir: string): string | null {
 	while (true) {
-		if (fs.existsSync(path.join(dir, '.brain'))) {
+		if (fs.existsSync(path.join(dir, BRAIN_MD_FILENAME))) {
 			return dir;
 		}
 		dir = path.dirname(dir);
@@ -19,19 +22,19 @@ export function findBrainRoot(dir: string): string | null {
 }
 
 /**
- * Finds all CLAUDE.md instances in a walk from a directory to its root.
+ * Finds all INSTRUCTIONS.md instances in a walk from a directory to its root.
  * @param dir - starting directory
  * @param root - root directory
- * @returns - list of paths to each CLAUDE.md, seniority-first.
+ * @returns - list of paths to each INSTRUCTIONS.md, seniority-first.
  */
-export function getClaudePaths(dir: string, root: string): string[] {
+export function getInstructionPaths(dir: string, root: string): string[] {
 	const paths: string[] = [];
 	while (true) {
-		const possibleClaude = path.join(dir, 'CLAUDE.md');
-		if (fs.existsSync(possibleClaude)) {
-			paths.push(possibleClaude);
-		}
+		const possibleInstruction = path.join(dir, INSTRUCTIONS_FILENAME);
+		fs.existsSync(possibleInstruction) && paths.push(possibleInstruction);
 		if (dir === root || path.dirname(dir) === dir) {
+			const possibleBrain = path.join(dir, BRAIN_MD_FILENAME);
+			fs.existsSync(possibleBrain) && paths.push(possibleBrain);
 			return paths.reverse();
 		}
 		dir = path.dirname(dir);
@@ -39,8 +42,8 @@ export function getClaudePaths(dir: string, root: string): string[] {
 }
 
 /**
- * Takes CLAUDE.md file paths and returns text-instructions of each one.
- * @param paths - list of seniority-first claude.md instances
+ * Takes INSTRUCTIONS.md files and returns text-instructions of each one.
+ * @param paths - list of seniority-first INSTRUCTIONS.md instances
  * @returns - a string of all text instructions from different paths.
  */
 export function produceInstructions(paths: string[]): string {

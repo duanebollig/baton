@@ -9,17 +9,20 @@ export class Session {
 	private records: PromptRecord[] = [];
 	private sessionIds: Partial<Record<ModelName, string>> = {};
 	private readonly vaultPath: string;
-    private readonly transcriptFile: string;
+	private readonly transcriptFile: string;
 
 	constructor(vaultPath: string, instructions: string, brainRoot: string) {
 		this.vaultPath = vaultPath;
-        const transcriptsPath = path.join(brainRoot, 'Transcripts');
-        fs.mkdirSync(transcriptsPath, { recursive: true });
-        startGeminiSession(instructions);
-        const stamp = this.getNowTimestamp();
+		const transcriptsPath = path.join(brainRoot, 'Transcripts');
+		fs.mkdirSync(transcriptsPath, { recursive: true });
+		startGeminiSession(instructions);
+		const stamp = this.getNowTimestamp();
 
-        this.transcriptFile = path.join(transcriptsPath, `${stamp.date}_${stamp.time}.jsonl`);
-    }
+		this.transcriptFile = path.join(
+			transcriptsPath,
+			`${stamp.date}_${stamp.time}.jsonl`,
+		);
+	}
 
 	public getVaultPath(): string {
 		return this.vaultPath;
@@ -46,24 +49,24 @@ export class Session {
 		}
 		this.records.push(response);
 		this.setSessionId(model, response);
-        fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
+		fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
 		return response;
 	}
-    
+
 	private setSessionId(model: ModelName, response: PromptRecord): void {
 		if (!this.sessionIds[model]) {
 			this.sessionIds[model] = response.output.sessionId;
 		}
 	}
 
-    private getNowTimestamp(): { date: string, time: string} {
-        const now = new Date();
-        const pad = (n: number) => String(n).padStart(2, '0');
-        return {
-            date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-            time: `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`,
-        }
-    }
+	private getNowTimestamp(): { date: string; time: string } {
+		const now = new Date();
+		const pad = (n: number) => String(n).padStart(2, '0');
+		return {
+			date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+			time: `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`,
+		};
+	}
 
 	private buildPromptFor(model: ModelName, prompt: string): string {
 		const promptBlocks = [];
