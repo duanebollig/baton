@@ -30,7 +30,12 @@ export default class BatonPlugin extends Plugin {
 			const instructions = produceInstructions(
 				getClaudePaths(vaultPath, brainPath ?? vaultPath),
 			);
-			return new BatonView(leaf, vaultPath, instructions);
+			return new BatonView(
+				leaf,
+				vaultPath,
+				instructions,
+				brainPath ?? vaultPath,
+			);
 		});
 		this.addCommand({
 			id: 'open-view',

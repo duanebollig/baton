@@ -24,9 +24,14 @@ export class BatonView extends ItemView {
 	private goButton!: ButtonComponent;
 	private busy = false;
 
-	constructor(leaf: WorkspaceLeaf, vaultPath: string, instructions: string) {
+	constructor(
+		leaf: WorkspaceLeaf,
+		vaultPath: string,
+		instructions: string,
+		brainRoot: string,
+	) {
 		super(leaf);
-		this.session = new Session(vaultPath, instructions);
+		this.session = new Session(vaultPath, instructions, brainRoot);
 	}
 
 	getViewType(): string {

@@ -1,3 +1,6 @@
+import * as path from 'path';
+import * as fs from 'fs';
+
 import { askClaude } from './claude';
 import { askGemini, startGeminiSession } from './gemini';
 import { ModelName, PromptRecord } from './types';
@@ -6,11 +9,19 @@ export class Session {
 	private records: PromptRecord[] = [];
 	private sessionIds: Partial<Record<ModelName, string>> = {};
 	private readonly vaultPath: string;
+    private readonly transcriptFile: string;
 
-	constructor(vaultPath: string, instructions: string) {
+	constructor(vaultPath: string, instructions: string, brainRoot: string) {
 		this.vaultPath = vaultPath;
-		startGeminiSession(instructions);
-	}
+        const transcriptsPath = path.join(brainRoot, 'Transcripts');
+        fs.mkdirSync(transcriptsPath, { recursive: true });
+        startGeminiSession(instructions);
+
+        const now = new Date();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        this.transcriptFile = path.join(transcriptsPath, `${stamp}.jsonl`);
+    }
 
 	public getVaultPath(): string {
 		return this.vaultPath;
@@ -37,6 +48,7 @@ export class Session {
 		}
 		this.records.push(response);
 		this.setSessionId(model, response);
+        fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
 		return response;
 	}
 
