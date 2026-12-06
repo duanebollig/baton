@@ -1,10 +1,10 @@
-import * as path from 'path';
 import * as fs from 'fs';
 
 import { askClaude } from './claude';
 import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
 import { getInstructionPaths, buildInstructions } from './instructions';
+import { newTranscriptPath } from './transcripts';
 
 export class Session {
 	private records: PromptRecord[] = [];
@@ -12,16 +12,9 @@ export class Session {
 	private readonly vaultPath: string;
 	private readonly transcriptFile: string;
 
-	constructor(vaultPath: string, brainRoot: string) {
+	constructor(vaultPath: string) {
 		this.vaultPath = vaultPath;
-		const transcriptsPath = path.join(brainRoot, 'Transcripts');
-		fs.mkdirSync(transcriptsPath, { recursive: true });
-		const stamp = this.getNowTimestamp();
-
-		this.transcriptFile = path.join(
-			transcriptsPath,
-			`${stamp.date}_${stamp.time}.jsonl`,
-		);
+		this.transcriptFile = newTranscriptPath(vaultPath);
 	}
 
 	public getVaultPath(): string {
@@ -57,15 +50,6 @@ export class Session {
 		this.sessionIds[model] ??= response.output.sessionId;
 	}
 
-	private getNowTimestamp(): { date: string; time: string } {
-		const now = new Date();
-		const pad = (n: number) => String(n).padStart(2, '0');
-		return {
-			date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-			time: `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`,
-		};
-	}
-
 	private buildPromptFor(model: ModelName, prompt: string): string {
 		const promptBlocks = [];
 		const base = !this.sessionIds[model] ? this.buildBase() : '';
@@ -87,7 +71,7 @@ export class Session {
 		const missingRecords: PromptRecord[] = [];
 		for (let i = this.records.length - 1; i >= 0; i--) {
 			if (this.records[i]!.model === model) break;
-            missingRecords.push(this.records[i]!);
+			missingRecords.push(this.records[i]!);
 		}
 		if (missingRecords.length === 0) {
 			return;

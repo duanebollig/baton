@@ -23,7 +23,7 @@ export default class BatonPlugin extends Plugin {
 			if (brainPath === null) {
 				new Notice('No brain root found, using vault only.');
 			}
-			return new BatonView(leaf, vaultPath, brainPath ?? vaultPath);
+			return new BatonView(leaf, vaultPath);
 		});
 		this.addCommand({
 			id: 'open-view',

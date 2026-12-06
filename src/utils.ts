@@ -25,3 +25,12 @@ export function extractCliError(
 		`CLI exited with code ${execError.code ?? 'unknown'}`;
 	return createErrorOutput(fallbackMessage);
 }
+
+export function getNowTimestamp(): { date: string; time: string } {
+	const now = new Date();
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return {
+		date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+		time: `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`,
+	};
+}
