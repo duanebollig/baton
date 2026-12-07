@@ -4,7 +4,9 @@ import { askClaude } from './claude';
 import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
 import { getInstructionPaths, buildInstructions } from './instructions';
-import { newTranscriptPath } from './transcripts';
+import { getPreviousSessionTail, newTranscriptPath, toTurn } from './transcripts';
+
+const NUM_PREVIOUS_TURNS = 5;
 
 export class Session {
 	private records: PromptRecord[] = [];
@@ -15,10 +17,6 @@ export class Session {
 	constructor(vaultPath: string) {
 		this.vaultPath = vaultPath;
 		this.transcriptFile = newTranscriptPath(vaultPath);
-	}
-
-	public getVaultPath(): string {
-		return this.vaultPath;
 	}
 
 	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
@@ -41,13 +39,9 @@ export class Session {
 				break;
 		}
 		this.records.push(response);
-		this.setSessionId(model, response);
+		this.sessionIds[model] ??= response.output.sessionId;
 		fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
 		return response;
-	}
-
-	private setSessionId(model: ModelName, response: PromptRecord): void {
-		this.sessionIds[model] ??= response.output.sessionId;
 	}
 
 	private buildPromptFor(model: ModelName, prompt: string): string {
@@ -73,15 +67,8 @@ export class Session {
 			if (this.records[i]!.model === model) break;
 			missingRecords.push(this.records[i]!);
 		}
-		if (missingRecords.length === 0) {
-			return;
-		}
-		const missingTurns = missingRecords.reverse().map((r) => ({
-			model: r.model,
-			status: r.output.status,
-			prompt: r.prompt,
-			response: r.output.response,
-		}));
+		if (missingRecords.length === 0) return;
+		const missingTurns = missingRecords.reverse().map(toTurn);
 		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
 	}
 
@@ -90,6 +77,9 @@ export class Session {
 	}
 
 	private buildBase(): string {
-		return [this.loadInstructions()].filter(Boolean).join('\n');
+		return [
+            this.loadInstructions(),
+            getPreviousSessionTail(this.vaultPath, this.transcriptFile, NUM_PREVIOUS_TURNS),
+        ].filter(Boolean).join('\n');
 	}
 }
