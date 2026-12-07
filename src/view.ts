@@ -2,8 +2,11 @@ import {
 	ButtonComponent,
 	DropdownComponent,
 	ItemView,
+	App,
 	MarkdownRenderer,
+	Modal,
 	Notice,
+	Setting,
 	TextAreaComponent,
 	WorkspaceLeaf,
 } from 'obsidian';
@@ -16,6 +19,40 @@ const MODEL_LABELS: Record<ModelName, string> = {
 	claude: 'Claude',
 	gemini: 'Gemini',
 };
+
+/** Asks before discarding the current session; runs onConfirm only on "New session". */
+class ConfirmNewSessionModal extends Modal {
+	constructor(
+		app: App,
+		private readonly onConfirm: () => void,
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.setTitle('Start a new session?');
+		this.contentEl.createEl('p', {
+			text: 'The current conversation will be cleared from this panel. Its transcript is already saved.',
+		});
+		new Setting(this.contentEl)
+			.addButton((b) =>
+				b.setButtonText('Cancel').onClick(() => this.close()),
+			)
+			.addButton((b) =>
+				b
+					.setButtonText('New session')
+					.setCta()
+					.onClick(() => {
+						this.close();
+						this.onConfirm();
+					}),
+			);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
 
 export class BatonView extends ItemView {
 	private session: Session;
@@ -144,6 +181,10 @@ export class BatonView extends ItemView {
 			new Notice('Already a new session.');
 			return;
 		}
+		new ConfirmNewSessionModal(this.app, () => this.resetSession()).open();
+	}
+
+	private resetSession(): void {
 		this.session = this.newSession();
 		new Notice('New session started.');
 		this.turns = 0;
