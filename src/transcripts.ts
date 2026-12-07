@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { getBrainRoot } from './instructions';
+import { resolveRoot } from './instructions';
 import { getNowTimestamp } from './utils';
 import { PromptRecord } from './types';
 
@@ -9,7 +9,7 @@ function getTranscriptLocation(vaultPath: string): {
 	folder: string;
 	tag: string;
 } {
-	const root = getBrainRoot(vaultPath) ?? vaultPath;
+	const root = resolveRoot(vaultPath);
 	const folder = path.join(root, 'Transcripts');
 	fs.mkdirSync(folder, { recursive: true });
 	const tag = path.relative(root, vaultPath).replaceAll(path.sep, '__');

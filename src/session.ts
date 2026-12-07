@@ -6,7 +6,7 @@ import { ModelName, PromptRecord } from './types';
 import {
 	getInstructionPaths,
 	buildInstructions,
-	getBrainRoot,
+	resolveRoot,
 } from './instructions';
 import {
 	getPreviousSessionTail,
@@ -88,7 +88,7 @@ export class Session {
 	private buildBase(): string {
 		return [
 			this.loadInstructions(),
-			loadMemory(getBrainRoot(this.vaultPath) ?? this.vaultPath),
+			loadMemory(resolveRoot(this.vaultPath)),
 			getPreviousSessionTail(
 				this.vaultPath,
 				this.transcriptFile,

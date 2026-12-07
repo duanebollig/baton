@@ -28,7 +28,7 @@ export function getBrainRoot(dir: string): string | null {
  */
 export function getInstructionPaths(dir: string): string[] {
 	const paths: string[] = [];
-	const root = getBrainRoot(dir) ?? dir;
+	const root = resolveRoot(dir);
 	while (true) {
 		const possibleInstruction = path.join(dir, INSTRUCTIONS_FILENAME);
 		fs.existsSync(possibleInstruction) && paths.push(possibleInstruction);
@@ -53,6 +53,6 @@ export function buildInstructions(paths: string[]): string | undefined {
 		.join(`\n\n`);
 }
 
-export function resolveRoot(vaultPath: string): string {
-    return getBrainRoot(vaultPath) ?? vaultPath;
+export function resolveRoot(dir: string): string {
+	return getBrainRoot(dir) ?? dir;
 }
