@@ -52,3 +52,7 @@ export function buildInstructions(paths: string[]): string | undefined {
 		.map((p) => `# From: ${p}\n${fs.readFileSync(p, 'utf-8')}`)
 		.join(`\n\n`);
 }
+
+export function resolveRoot(vaultPath: string): string {
+    return getBrainRoot(vaultPath) ?? vaultPath;
+}

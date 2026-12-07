@@ -1,0 +1,43 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
+export interface MemoryEntry {
+	name: string;
+	desc: string;
+	date: string;
+}
+
+export function loadMemory(root: string): string {
+	const memoryPath = path.join(root, 'memory.jsonl');
+	if (!fs.existsSync(memoryPath)) return '';
+	const text = fs.readFileSync(memoryPath, 'utf-8');
+	const trimmed = text.trim();
+	if (trimmed.length === 0) return '';
+	const entries = trimmed
+		.split('\n')
+		.map((line) => {
+			try {
+				const obj = JSON.parse(line) as Partial<MemoryEntry> | null;
+				if (
+					typeof obj?.name !== 'string' ||
+					typeof obj?.desc !== 'string' ||
+					typeof obj?.date !== 'string'
+				)
+					return null;
+				return obj as MemoryEntry;
+			} catch {
+				return null;
+			}
+		})
+		.filter((e) => e !== null);
+	const latestByName = new Map<string, MemoryEntry>();
+	for (const entry of entries) {
+		latestByName.set(entry.name, entry);
+	}
+	const deduped = [...latestByName.values()];
+	if (deduped.length === 0) return '';
+	const lines = deduped.map((entry) => JSON.stringify(entry));
+	const joined = lines.join('\n');
+	fs.writeFileSync(memoryPath, joined + '\n');
+	return `Long-term memory, one JSON entry per line (name, desc, date of last change):\n${joined}`;
+}

@@ -3,10 +3,19 @@ import * as fs from 'fs';
 import { askClaude } from './claude';
 import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
-import { getInstructionPaths, buildInstructions } from './instructions';
-import { getPreviousSessionTail, newTranscriptPath, toTurn } from './transcripts';
+import {
+	getInstructionPaths,
+	buildInstructions,
+	getBrainRoot,
+} from './instructions';
+import {
+	getPreviousSessionTail,
+	newTranscriptPath,
+	toTurn,
+} from './transcripts';
+import { loadMemory } from './memory';
 
-const NUM_PREVIOUS_TURNS = 5;
+const NUM_PREVIOUS_TURNS = 10;
 
 export class Session {
 	private records: PromptRecord[] = [];
@@ -78,8 +87,15 @@ export class Session {
 
 	private buildBase(): string {
 		return [
-            this.loadInstructions(),
-            getPreviousSessionTail(this.vaultPath, this.transcriptFile, NUM_PREVIOUS_TURNS),
-        ].filter(Boolean).join('\n');
+			this.loadInstructions(),
+			loadMemory(getBrainRoot(this.vaultPath) ?? this.vaultPath),
+			getPreviousSessionTail(
+				this.vaultPath,
+				this.transcriptFile,
+				NUM_PREVIOUS_TURNS,
+			),
+		]
+			.filter(Boolean)
+			.join('\n');
 	}
 }
