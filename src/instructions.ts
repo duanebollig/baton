@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 
-const BRAIN_MD_FILENAME = 'brain.md';
+const BRAIN_MD_FILENAME = 'BRAIN.md';
 const INSTRUCTIONS_FILENAME = 'INSTRUCTIONS.md';
 
 /**
