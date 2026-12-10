@@ -22,6 +22,7 @@ export class Session {
 	private sessionIds: Partial<Record<ModelName, string>> = {};
 	private readonly vaultPath: string;
 	private readonly transcriptFile: string;
+	private abortController?: AbortController;
 
 	constructor(vaultPath: string) {
 		this.vaultPath = vaultPath;
@@ -29,6 +30,7 @@ export class Session {
 	}
 
 	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
+		this.abortController = new AbortController();
 		let response: PromptRecord;
 		switch (model) {
 			case 'claude':
@@ -37,6 +39,7 @@ export class Session {
 					this.buildPromptFor(model, prompt),
 					this.vaultPath,
 					this.sessionIds[model],
+					this.abortController.signal,
 				);
 				break;
 			case 'gemini':
@@ -44,13 +47,22 @@ export class Session {
 					prompt,
 					this.buildPromptFor(model, prompt),
 					this.sessionIds[model],
+					this.abortController.signal,
 				);
 				break;
 		}
-		this.records.push(response);
 		this.sessionIds[model] ??= response.output.sessionId;
+		if (this.abortController.signal.aborted) {
+			response.output.status = 'CANCELLED';
+			response.output.response = '[CANCELLED]';
+		}
+		this.records.push(response);
 		fs.appendFileSync(this.transcriptFile, JSON.stringify(response) + '\n');
 		return response;
+	}
+
+	public cancelPrompt(): void {
+		this.abortController?.abort();
 	}
 
 	private buildPromptFor(model: ModelName, prompt: string): string {

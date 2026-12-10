@@ -2,7 +2,7 @@ export type ModelName = 'claude' | 'gemini';
 
 export interface ModelOutput {
 	response: string;
-	status: 'SUCCESS' | 'ERROR';
+	status: 'SUCCESS' | 'ERROR' | 'CANCELLED';
 	sessionId?: string;
 }
 
