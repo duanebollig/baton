@@ -16,6 +16,6 @@ export interface PromptRecord {
 export interface CliExecError {
 	stdout?: string;
 	stderr?: string;
-	message?: string;
 	code?: number | string;
+	killed?: boolean;
 }

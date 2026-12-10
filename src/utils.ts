@@ -23,7 +23,7 @@ export function extractCliError(
 	}
 	const fallbackMessage =
 		execError.stderr?.trim() ||
-		execError.message ||
+		(execError.killed && 'CLI killed, likely timeout') ||
 		`CLI exited with code ${execError.code ?? 'unknown'}`;
 	return createErrorOutput(fallbackMessage);
 }
