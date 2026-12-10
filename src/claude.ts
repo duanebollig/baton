@@ -4,7 +4,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
-import { extractCliError } from './utils';
+import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './instructions';
 
 const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
@@ -32,6 +32,7 @@ export async function askClaude(
 	toSend: string,
 	vaultPath: string,
 	sessionId?: string,
+	signal?: AbortSignal,
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
@@ -50,6 +51,8 @@ export async function askClaude(
 		}
 		const { stdout } = await execFileAsync(CLAUDE, execList, {
 			cwd: vaultPath,
+			signal,
+			timeout: CLI_TIMEOUT_MS,
 		});
 		return {
 			model: 'claude',

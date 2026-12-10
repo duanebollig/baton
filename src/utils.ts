@@ -1,5 +1,7 @@
 import { ModelOutput, CliExecError } from './types';
 
+export const CLI_TIMEOUT_MS = 300_000;
+
 export function createErrorOutput(message: string): ModelOutput {
 	return {
 		response: message,

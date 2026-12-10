@@ -5,7 +5,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
-import { extractCliError } from './utils';
+import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 
 const AGY = path.join(os.homedir(), '.local', 'bin', 'agy');
 const BATON_DIRECTORY = path.join(os.tmpdir(), 'baton');
@@ -33,6 +33,7 @@ export async function askGemini(
 	prompt: string,
 	toSend: string,
 	sessionId?: string,
+	signal?: AbortSignal,
 ): Promise<PromptRecord> {
 	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
 	const timestamp = new Date().toISOString();
@@ -43,6 +44,8 @@ export async function askGemini(
 		}
 		const { stdout } = await execFileAsync(AGY, execList, {
 			cwd: BATON_DIRECTORY,
+			signal,
+			timeout: CLI_TIMEOUT_MS,
 		});
 		return {
 			model: 'gemini',
