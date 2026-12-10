@@ -5,6 +5,7 @@ import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
 import { extractCliError } from './utils';
+import { resolveRoot } from './instructions';
 
 const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
 
@@ -34,7 +35,16 @@ export async function askClaude(
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
-		const execList = ['-p', toSend, '--output-format', 'json'];
+		const execList = [
+			'-p',
+			toSend,
+			'--output-format',
+			'json',
+			'--add-dir',
+			resolveRoot(vaultPath),
+			'--permission-mode',
+			'acceptEdits',
+		];
 		if (sessionId) {
 			execList.push('--resume', sessionId);
 		}
