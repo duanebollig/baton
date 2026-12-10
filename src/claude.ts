@@ -45,6 +45,7 @@ export async function askClaude(
 			resolveRoot(vaultPath),
 			'--permission-mode',
 			'acceptEdits',
+			'--safe-mode',
 		];
 		if (sessionId) {
 			execList.push('--resume', sessionId);
