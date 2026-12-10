@@ -63,6 +63,7 @@ export class BatonView extends ItemView {
 	private goButton!: ButtonComponent;
 	private newButton!: ButtonComponent;
 	private busy = false;
+	private cancelled = false;
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -103,6 +104,9 @@ export class BatonView extends ItemView {
 			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				void this.send();
+			} else if (e.key === 'Escape' && this.busy) {
+				e.preventDefault();
+				this.cancel();
 			}
 		});
 
@@ -118,7 +122,15 @@ export class BatonView extends ItemView {
 		this.goButton = new ButtonComponent(buttons)
 			.setButtonText('Go')
 			.setCta()
-			.onClick(() => void this.send());
+			.onClick(() => (this.busy ? this.cancel() : void this.send()));
+	}
+
+	/** Stop button / Esc while a turn is running: kills the CLI process. */
+	private cancel(): void {
+		if (!this.busy || this.cancelled) return;
+		this.cancelled = true;
+		this.goButton.setButtonText('Stopping…').setDisabled(true);
+		this.session.cancelPrompt();
 	}
 
 	private async send(): Promise<void> {
@@ -145,6 +157,8 @@ export class BatonView extends ItemView {
 				MODEL_LABELS[model],
 				record.output.response,
 			);
+		} else if (record.output.status === 'CANCELLED') {
+			this.addMessage('error', MODEL_LABELS[model], 'Cancelled.');
 		} else {
 			this.addMessage(
 				'error',
@@ -194,7 +208,8 @@ export class BatonView extends ItemView {
 
 	private setBusy(busy: boolean): void {
 		this.busy = busy;
-		this.goButton.setDisabled(busy);
+		this.cancelled = false;
+		this.goButton.setButtonText(busy ? 'Stop' : 'Go').setDisabled(false);
 		this.newButton.setDisabled(busy);
 		this.model.setDisabled(busy);
 	}
