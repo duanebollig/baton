@@ -9,10 +9,12 @@ export interface MemoryEntry {
 
 export function loadMemory(root: string): string {
 	const memoryPath = path.join(root, 'memory.jsonl');
-	if (!fs.existsSync(memoryPath)) return '';
+	const header = `Long term memory at ${memoryPath}`;
+	const emptyHeader = `${header} (empty).`;
+	if (!fs.existsSync(memoryPath)) return emptyHeader;
 	const text = fs.readFileSync(memoryPath, 'utf-8');
 	const trimmed = text.trim();
-	if (trimmed.length === 0) return '';
+	if (trimmed.length === 0) return emptyHeader;
 	const entries = trimmed
 		.split('\n')
 		.map((line) => {
@@ -35,9 +37,9 @@ export function loadMemory(root: string): string {
 		latestByName.set(entry.name, entry);
 	}
 	const deduped = [...latestByName.values()];
-	if (deduped.length === 0) return '';
+	if (deduped.length === 0) return emptyHeader;
 	const lines = deduped.map((entry) => JSON.stringify(entry));
 	const joined = lines.join('\n');
 	fs.writeFileSync(memoryPath, joined + '\n');
-	return `Long-term memory, one JSON entry per line (name, desc, date of last change):\n${joined}`;
+	return `${header}. One JSON entry per line (name, desc, date of last change):\n${joined}`;
 }
