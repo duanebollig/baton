@@ -23,10 +23,12 @@ export class Session {
 	private readonly vaultPath: string;
 	private readonly transcriptFile: string;
 	private abortController?: AbortController;
+	private readonly root: string;
 
 	constructor(vaultPath: string) {
 		this.vaultPath = vaultPath;
 		this.transcriptFile = newTranscriptPath(vaultPath);
+		this.root = resolveRoot(vaultPath);
 	}
 
 	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
@@ -99,8 +101,9 @@ export class Session {
 
 	private buildBase(): string {
 		return [
+			`Brain root: ${this.root}`,
 			this.loadInstructions(),
-			loadMemory(resolveRoot(this.vaultPath)),
+			loadMemory(this.root),
 			getPreviousSessionTail(
 				this.vaultPath,
 				this.transcriptFile,
