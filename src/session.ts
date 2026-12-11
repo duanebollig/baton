@@ -34,7 +34,11 @@ export class Session {
 		this.configDir = configDir;
 	}
 
-	public async ask(model: ModelName, prompt: string, modelId?: string): Promise<PromptRecord> {
+	public async ask(
+		model: ModelName,
+		prompt: string,
+		modelId?: string,
+	): Promise<PromptRecord> {
 		this.abortController = new AbortController();
 		const symlinks = getLinkedDirs(this.vaultPath, this.configDir);
 		const toSend = this.buildPromptFor(model, prompt);
