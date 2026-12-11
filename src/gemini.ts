@@ -6,6 +6,7 @@ import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
+import { resolveRoot } from './instructions';
 
 const AGY = path.join(os.homedir(), '.local', 'bin', 'agy');
 const BATON_DIRECTORY = path.join(os.tmpdir(), 'baton');
@@ -32,13 +33,23 @@ const execFileAsync = promisify(execFile);
 export async function askGemini(
 	prompt: string,
 	toSend: string,
+	vaultPath: string,
+	linkedDirs: string[],
 	sessionId?: string,
 	signal?: AbortSignal,
 ): Promise<PromptRecord> {
 	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
 	const timestamp = new Date().toISOString();
 	try {
-		const execList = ['-p', toSend, '--output-format', 'json'];
+		const execList = [
+			'-p',
+			toSend,
+			'--output-format',
+			'json',
+			'--add-dir',
+			resolveRoot(vaultPath),
+			...linkedDirs.flatMap((dir) => ['--add-dir', dir]),
+		];
 		if (sessionId) {
 			execList.push('--conversation', sessionId);
 		}

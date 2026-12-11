@@ -8,7 +8,13 @@ import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './instructions';
 
 const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
-const ALLOWED_TOOLS = ['WebSearch', 'WebFetch', 'Bash(git *)', 'Bash(python3 *)', 'Bash(make *)'];
+const ALLOWED_TOOLS = [
+	'WebSearch',
+	'WebFetch',
+	'Bash(git *)',
+	'Bash(python3 *)',
+	'Bash(make *)',
+];
 
 interface RawClaudeOutput {
 	result: string;

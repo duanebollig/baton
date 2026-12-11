@@ -36,14 +36,16 @@ export class Session {
 
 	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
 		this.abortController = new AbortController();
+		const symlinks = getLinkedDirs(this.vaultPath, this.configDir);
+		const toSend = this.buildPromptFor(model, prompt);
 		let response: PromptRecord;
 		switch (model) {
 			case 'claude':
 				response = await askClaude(
 					prompt,
-					this.buildPromptFor(model, prompt),
+					toSend,
 					this.vaultPath,
-					getLinkedDirs(this.vaultPath, this.configDir),
+					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
 				);
@@ -51,7 +53,9 @@ export class Session {
 			case 'gemini':
 				response = await askGemini(
 					prompt,
-					this.buildPromptFor(model, prompt),
+					toSend,
+					this.vaultPath,
+					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
 				);
