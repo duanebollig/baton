@@ -203,7 +203,7 @@ export class BatonView extends ItemView {
 	}
 
 	getIcon(): string {
-		return 'message-square';
+		return 'baton';
 	}
 
 	protected async onOpen(): Promise<void> {
