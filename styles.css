@@ -436,7 +436,7 @@
 }
 
 .baton-view[data-model='gemini'] {
-	--baton-go: var(--baton-gemini);
+	--baton-go: color-mix(in srgb, var(--baton-gemini) 85%, black);
 }
 
 .baton-controls .baton-go {
