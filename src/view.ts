@@ -74,7 +74,7 @@ export class BatonView extends ItemView {
 	}
 
 	private newSession(): Session {
-		return new Session(this.vaultPath);
+		return new Session(this.vaultPath, this.app.vault.configDir);
 	}
 
 	getViewType(): string {

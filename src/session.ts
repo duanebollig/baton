@@ -14,6 +14,7 @@ import {
 	toTurn,
 } from './transcripts';
 import { loadMemory } from './memory';
+import { getLinkedDirs } from './links';
 
 const NUM_PREVIOUS_TURNS = 10;
 
@@ -24,11 +25,13 @@ export class Session {
 	private readonly transcriptFile: string;
 	private abortController?: AbortController;
 	private readonly root: string;
+	private readonly configDir: string;
 
-	constructor(vaultPath: string) {
+	constructor(vaultPath: string, configDir: string) {
 		this.vaultPath = vaultPath;
 		this.transcriptFile = newTranscriptPath(vaultPath);
 		this.root = resolveRoot(vaultPath);
+		this.configDir = configDir;
 	}
 
 	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
@@ -40,6 +43,7 @@ export class Session {
 					prompt,
 					this.buildPromptFor(model, prompt),
 					this.vaultPath,
+					getLinkedDirs(this.vaultPath, this.configDir),
 					this.sessionIds[model],
 					this.abortController.signal,
 				);

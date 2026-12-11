@@ -31,6 +31,7 @@ export async function askClaude(
 	prompt: string,
 	toSend: string,
 	vaultPath: string,
+	linkedDirs: string[],
 	sessionId?: string,
 	signal?: AbortSignal,
 ): Promise<PromptRecord> {
@@ -41,11 +42,12 @@ export async function askClaude(
 			toSend,
 			'--output-format',
 			'json',
-			'--add-dir',
-			resolveRoot(vaultPath),
 			'--permission-mode',
 			'acceptEdits',
 			'--safe-mode',
+			'--add-dir',
+			resolveRoot(vaultPath),
+			...linkedDirs.flatMap((dir) => ['--add-dir', dir]),
 		];
 		if (sessionId) {
 			execList.push('--resume', sessionId);
