@@ -11,9 +11,6 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
-import { execFile } from 'child_process';
-import * as os from 'os';
-import * as path from 'path';
 import { linkFolder } from './linkFolder';
 import { Session } from './session';
 import { ModelName } from './types';
@@ -36,34 +33,51 @@ const CLAUDE_MODELS: [string, string][] = [
 	['fable', 'Fable'],
 ];
 
-/** Used until `agy models` answers (or if it fails). */
-const GEMINI_FALLBACK: [string, string][] = [
-	[DEFAULT_MODEL, 'Default'],
-	['gemini-4-hydrogen-low', 'Hydrogen (Low)'],
-	['gemini-4-hydrogen-medium', 'Hydrogen (Medium)'],
-	['gemini-4-hydrogen-high', 'Hydrogen (High)'],
-	['gemini-4-hydrogen-xhigh', 'Hydrogen (XHigh)'],
+/** Effort levels; '' = no --effort flag (the CLI's default). Both CLIs accept the rest. */
+const EFFORTS: [string, string][] = [
+	['', 'Effort'],
+	['low', 'Low'],
+	['medium', 'Medium'],
+	['high', 'High'],
+	['xhigh', 'XHigh'],
+	['max', 'Max'],
 ];
 
-/** Reads `agy models` ("id<TAB>Label" per line) so new models show up on their own. */
-function fetchGeminiModels(): Promise<[string, string][] | null> {
-	const agy = path.join(os.homedir(), '.local', 'bin', 'agy');
-	return new Promise((resolve) => {
-		execFile(agy, ['models'], { timeout: 30_000 }, (err, stdout) => {
-			if (err) return resolve(null);
-			const models = stdout
-				.split('\n')
-				.map((line) => line.split('\t'))
-				.filter((parts) => parts.length === 2 && parts[0]?.trim())
-				.map(([id, label]): [string, string] => [
-					(id ?? '').trim(),
-					(label ?? '').trim().replace(/^Gemini \d+ /, ''),
-				]);
-			resolve(
-				models.length ? [[DEFAULT_MODEL, 'Default'], ...models] : null,
-			);
-		});
+/** Narrowest the window may get while Baton is open: ribbon + Baton's 360 px sidebar + borders. */
+const MIN_WINDOW_WIDTH = 420;
+
+interface ElectronWindow {
+	getMinimumSize(): [number, number];
+	setMinimumSize(width: number, height: number): void;
+}
+
+/** Obsidian exposes Electron's remote window; there are no bundled types for it. */
+function getElectronWindow(): ElectronWindow | null {
+	const req = (window as unknown as { require?: (m: string) => unknown })
+		.require;
+	const electron = req?.('electron') as
+		{ remote?: { getCurrentWindow?: () => ElectronWindow } } | undefined;
+	return electron?.remote?.getCurrentWindow?.() ?? null;
+}
+
+/** Shrinks a <select> to its current label (a select is otherwise as wide as its longest option). */
+function fitSelect(select: HTMLSelectElement): void {
+	const label = select.selectedOptions[0]?.text ?? '';
+	const probe = createSpan({ text: label });
+	const style = getComputedStyle(select);
+	probe.setCssStyles({
+		position: 'absolute',
+		visibility: 'hidden',
+		whiteSpace: 'pre',
+		font: style.font,
+		letterSpacing: style.letterSpacing,
 	});
+	document.body.appendChild(probe);
+	const textWidth = probe.getBoundingClientRect().width;
+	probe.remove();
+	const padding =
+		parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+	select.setCssStyles({ width: `${Math.ceil(textWidth + padding + 2)}px` });
 }
 
 /** Author line: optional model dot + colored name, then muted meta parts. */
@@ -148,10 +162,13 @@ export class BatonView extends ItemView {
 	private input!: TextAreaComponent;
 	private model!: DropdownComponent;
 	private variant!: DropdownComponent;
+	/** Gemini's "versions" are effort levels and conflict with --effort, so it only gets Default. */
 	private variants: Record<ModelName, [string, string][]> = {
 		claude: CLAUDE_MODELS,
-		gemini: GEMINI_FALLBACK,
+		gemini: [[DEFAULT_MODEL, 'Default']],
 	};
+	private variantPicker!: HTMLDivElement;
+	private effort!: DropdownComponent;
 	/** Remembers the variant picked for each provider. */
 	private chosenVariant: Record<ModelName, string> = {
 		claude: DEFAULT_MODEL,
@@ -163,6 +180,7 @@ export class BatonView extends ItemView {
 	private newButton!: ButtonComponent;
 	private busy = false;
 	private cancelled = false;
+	private originalMinSize: [number, number] | null = null;
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -189,6 +207,16 @@ export class BatonView extends ItemView {
 	}
 
 	protected async onOpen(): Promise<void> {
+		// Stop the window from shrinking below what Baton needs (chat-only mode included).
+		const win = getElectronWindow();
+		if (win) {
+			this.originalMinSize = win.getMinimumSize();
+			win.setMinimumSize(
+				Math.max(MIN_WINDOW_WIDTH, this.originalMinSize[0]),
+				this.originalMinSize[1],
+			);
+		}
+
 		this.contentEl.empty();
 		this.contentEl.addClass('baton-view');
 
@@ -211,7 +239,9 @@ export class BatonView extends ItemView {
 			}
 		});
 
+		// One row: what runs (model, version, effort), then actions, then Go.
 		const controls = inputArea.createDiv({ cls: 'baton-controls' });
+		const actions = controls;
 
 		const picker = controls.createDiv({ cls: 'baton-picker' });
 		this.modelDot = picker.createSpan({ cls: 'baton-dot' });
@@ -225,35 +255,48 @@ export class BatonView extends ItemView {
 		this.model.selectEl.addClass('baton-select');
 		this.updateModelDot();
 
-		const variantPicker = controls.createDiv({ cls: 'baton-picker' });
-		this.variant = new DropdownComponent(variantPicker).onChange((id) => {
-			this.chosenVariant[this.model.getValue() as ModelName] = id;
-		});
+		this.variantPicker = controls.createDiv({ cls: 'baton-picker' });
+		this.variant = new DropdownComponent(this.variantPicker).onChange(
+			(id) => {
+				this.chosenVariant[this.model.getValue() as ModelName] = id;
+			},
+		);
 		this.variant.selectEl.addClass('baton-select');
 		this.variant.selectEl.setAttr('aria-label', 'Model version');
 		this.fillVariants();
-		void fetchGeminiModels().then((models) => {
-			if (!models) return;
-			this.variants.gemini = models;
-			if (this.model.getValue() === 'gemini') this.fillVariants();
-		});
 
-		new ButtonComponent(controls)
+		const effortPicker = controls.createDiv({ cls: 'baton-picker' });
+		effortPicker.setAttr('title', 'Effort: how hard the model thinks');
+		this.effort = new DropdownComponent(effortPicker);
+		for (const [id, label] of EFFORTS) this.effort.addOption(id, label);
+		this.effort.selectEl.addClass('baton-select');
+
+		for (const select of [
+			this.model.selectEl,
+			this.variant.selectEl,
+			this.effort.selectEl,
+		]) {
+			this.registerDomEvent(select, 'change', () => fitSelect(select));
+			fitSelect(select);
+		}
+		this.effort.selectEl.setAttr('aria-label', 'Effort');
+
+		new ButtonComponent(actions)
 			.setIcon('folder-input')
 			.setTooltip('Link folder')
 			.setClass('baton-btn')
 			.setClass('baton-icon-btn')
 			.onClick(() => void linkFolder(this.vaultPath));
-		this.newButton = new ButtonComponent(controls)
+		this.newButton = new ButtonComponent(actions)
 			.setIcon('message-square-plus')
 			.setTooltip('New session')
 			.setClass('baton-btn')
 			.setClass('baton-icon-btn')
 			.onClick(() => this.startNewSession());
 
-		controls.createSpan({ cls: 'baton-spacer' });
-		this.escHint = controls.createSpan({ cls: 'baton-esc', text: 'Esc' });
-		this.goButton = new ButtonComponent(controls)
+		actions.createSpan({ cls: 'baton-spacer' });
+		this.escHint = actions.createSpan({ cls: 'baton-esc', text: 'Esc' });
+		this.goButton = new ButtonComponent(actions)
 			.setClass('baton-btn')
 			.setClass('baton-go')
 			.onClick(() => (this.busy ? this.cancel() : void this.send()));
@@ -268,9 +311,18 @@ export class BatonView extends ItemView {
 		for (const [id, label] of this.variants[model]) {
 			this.variant.addOption(id, label);
 		}
+		this.variantPicker.toggle(this.variants[model].length > 1);
 		const chosen = this.chosenVariant[model];
 		const known = this.variants[model].some(([id]) => id === chosen);
 		this.variant.setValue(known ? chosen : DEFAULT_MODEL);
+		fitSelect(this.variant.selectEl);
+	}
+
+	protected async onClose(): Promise<void> {
+		const win = getElectronWindow();
+		if (win && this.originalMinSize) {
+			win.setMinimumSize(...this.originalMinSize);
+		}
 	}
 
 	private updateModelDot(): void {
@@ -284,7 +336,8 @@ export class BatonView extends ItemView {
 		const btn = this.goButton.buttonEl;
 		btn.empty();
 		btn.toggleClass('is-stop', this.busy);
-		this.escHint.toggle(this.busy);
+		this.escHint.toggle(false);
+		btn.setAttr('title', this.busy ? 'Stop (Esc)' : 'Send (Enter)');
 		if (this.busy) {
 			setIcon(btn.createSpan({ cls: 'baton-stop-icon' }), 'square');
 			btn.createSpan({ text: this.cancelled ? 'Stopping…' : 'Stop' });
@@ -310,7 +363,11 @@ export class BatonView extends ItemView {
 		const variantId = this.variant.getValue();
 		const variantLabel =
 			this.variants[model].find(([id]) => id === variantId)?.[1] ?? '';
-		const version = variantId === DEFAULT_MODEL ? [] : [variantLabel];
+		const effort = this.effort.getValue();
+		const version = [
+			...(variantId === DEFAULT_MODEL ? [] : [variantLabel]),
+			...(effort ? [effort] : []),
+		];
 		this.setBusy(true);
 		this.input.setValue('');
 
@@ -329,6 +386,7 @@ export class BatonView extends ItemView {
 				model,
 				prompt,
 				variantId || undefined,
+				effort || undefined,
 			);
 		} finally {
 			pending.stop();
@@ -452,5 +510,6 @@ export class BatonView extends ItemView {
 		this.newButton.setDisabled(busy);
 		this.model.setDisabled(busy);
 		this.variant.setDisabled(busy);
+		this.effort.setDisabled(busy);
 	}
 }
