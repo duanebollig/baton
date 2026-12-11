@@ -34,7 +34,7 @@ export class Session {
 		this.configDir = configDir;
 	}
 
-	public async ask(model: ModelName, prompt: string): Promise<PromptRecord> {
+	public async ask(model: ModelName, prompt: string, modelId?: string): Promise<PromptRecord> {
 		this.abortController = new AbortController();
 		const symlinks = getLinkedDirs(this.vaultPath, this.configDir);
 		const toSend = this.buildPromptFor(model, prompt);
@@ -48,6 +48,7 @@ export class Session {
 					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
+					modelId,
 				);
 				break;
 			case 'gemini':
@@ -58,6 +59,7 @@ export class Session {
 					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
+					modelId,
 				);
 				break;
 		}
