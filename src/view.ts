@@ -11,6 +11,9 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import { execFile } from 'child_process';
+import * as os from 'os';
+import * as path from 'path';
 import { linkFolder } from './linkFolder';
 import { Session } from './session';
 import { ModelName } from './types';
@@ -21,6 +24,47 @@ const MODEL_LABELS: Record<ModelName, string> = {
 	claude: 'Claude',
 	gemini: 'Gemini',
 };
+
+/** '' = no --model flag (the CLI's own default). */
+const DEFAULT_MODEL = '';
+
+const CLAUDE_MODELS: [string, string][] = [
+	[DEFAULT_MODEL, 'Default'],
+	['opus', 'Opus'],
+	['sonnet', 'Sonnet'],
+	['haiku', 'Haiku'],
+	['fable', 'Fable'],
+];
+
+/** Used until `agy models` answers (or if it fails). */
+const GEMINI_FALLBACK: [string, string][] = [
+	[DEFAULT_MODEL, 'Default'],
+	['gemini-4-hydrogen-low', 'Hydrogen (Low)'],
+	['gemini-4-hydrogen-medium', 'Hydrogen (Medium)'],
+	['gemini-4-hydrogen-high', 'Hydrogen (High)'],
+	['gemini-4-hydrogen-xhigh', 'Hydrogen (XHigh)'],
+];
+
+/** Reads `agy models` ("id<TAB>Label" per line) so new models show up on their own. */
+function fetchGeminiModels(): Promise<[string, string][] | null> {
+	const agy = path.join(os.homedir(), '.local', 'bin', 'agy');
+	return new Promise((resolve) => {
+		execFile(agy, ['models'], { timeout: 30_000 }, (err, stdout) => {
+			if (err) return resolve(null);
+			const models = stdout
+				.split('\n')
+				.map((line) => line.split('\t'))
+				.filter((parts) => parts.length === 2 && parts[0]?.trim())
+				.map(([id, label]): [string, string] => [
+					(id ?? '').trim(),
+					(label ?? '').trim().replace(/^Gemini \d+ /, ''),
+				]);
+			resolve(
+				models.length ? [[DEFAULT_MODEL, 'Default'], ...models] : null,
+			);
+		});
+	});
+}
 
 /** Author line: optional model dot + colored name, then muted meta parts. */
 interface WhoLine {
@@ -103,6 +147,16 @@ export class BatonView extends ItemView {
 	private messagesEl!: HTMLDivElement;
 	private input!: TextAreaComponent;
 	private model!: DropdownComponent;
+	private variant!: DropdownComponent;
+	private variants: Record<ModelName, [string, string][]> = {
+		claude: CLAUDE_MODELS,
+		gemini: GEMINI_FALLBACK,
+	};
+	/** Remembers the variant picked for each provider. */
+	private chosenVariant: Record<ModelName, string> = {
+		claude: DEFAULT_MODEL,
+		gemini: DEFAULT_MODEL,
+	};
 	private modelDot!: HTMLSpanElement;
 	private goButton!: ButtonComponent;
 	private escHint!: HTMLSpanElement;
@@ -161,14 +215,28 @@ export class BatonView extends ItemView {
 
 		const picker = controls.createDiv({ cls: 'baton-picker' });
 		this.modelDot = picker.createSpan({ cls: 'baton-dot' });
-		this.model = new DropdownComponent(picker).onChange(() =>
-			this.updateModelDot(),
-		);
+		this.model = new DropdownComponent(picker).onChange(() => {
+			this.updateModelDot();
+			this.fillVariants();
+		});
 		for (const [name, label] of Object.entries(MODEL_LABELS)) {
 			this.model.addOption(name, label);
 		}
 		this.model.selectEl.addClass('baton-select');
 		this.updateModelDot();
+
+		const variantPicker = controls.createDiv({ cls: 'baton-picker' });
+		this.variant = new DropdownComponent(variantPicker).onChange((id) => {
+			this.chosenVariant[this.model.getValue() as ModelName] = id;
+		});
+		this.variant.selectEl.addClass('baton-select');
+		this.variant.selectEl.setAttr('aria-label', 'Model version');
+		this.fillVariants();
+		void fetchGeminiModels().then((models) => {
+			if (!models) return;
+			this.variants.gemini = models;
+			if (this.model.getValue() === 'gemini') this.fillVariants();
+		});
 
 		new ButtonComponent(controls)
 			.setIcon('folder-input')
@@ -190,6 +258,19 @@ export class BatonView extends ItemView {
 			.setClass('baton-go')
 			.onClick(() => (this.busy ? this.cancel() : void this.send()));
 		this.renderGo();
+	}
+
+	/** Rebuilds the version dropdown for the selected provider. */
+	private fillVariants(): void {
+		const model = this.model.getValue() as ModelName;
+		const select = this.variant.selectEl;
+		select.empty();
+		for (const [id, label] of this.variants[model]) {
+			this.variant.addOption(id, label);
+		}
+		const chosen = this.chosenVariant[model];
+		const known = this.variants[model].some(([id]) => id === chosen);
+		this.variant.setValue(known ? chosen : DEFAULT_MODEL);
 	}
 
 	private updateModelDot(): void {
@@ -226,6 +307,10 @@ export class BatonView extends ItemView {
 		if (!prompt || this.busy) return;
 
 		const model = this.model.getValue() as ModelName;
+		const variantId = this.variant.getValue();
+		const variantLabel =
+			this.variants[model].find(([id]) => id === variantId)?.[1] ?? '';
+		const version = variantId === DEFAULT_MODEL ? [] : [variantLabel];
 		this.setBusy(true);
 		this.input.setValue('');
 
@@ -240,7 +325,11 @@ export class BatonView extends ItemView {
 
 		let record;
 		try {
-			record = await this.session.ask(model, prompt);
+			record = await this.session.ask(
+				model,
+				prompt,
+				variantId || undefined,
+			);
 		} finally {
 			pending.stop();
 		}
@@ -250,7 +339,7 @@ export class BatonView extends ItemView {
 		const reply = turn.createDiv({ cls: 'baton-reply' });
 		const status = record.output.status;
 		if (status === 'SUCCESS') {
-			renderWho(reply, { model, label, meta: [took] });
+			renderWho(reply, { model, label, meta: [...version, took] });
 			const body = reply.createDiv({ cls: 'baton-body' });
 			void MarkdownRenderer.render(
 				this.app,
@@ -260,9 +349,18 @@ export class BatonView extends ItemView {
 				this,
 			).then(() => wrapTables(body));
 		} else if (status === 'CANCELLED') {
-			renderWho(reply, { model, label, meta: ['Cancelled', took] });
+			renderWho(reply, {
+				model,
+				label,
+				meta: [...version, 'Cancelled', took],
+			});
 		} else {
-			renderWho(reply, { model, label, error: true, meta: [took] });
+			renderWho(reply, {
+				model,
+				label,
+				error: true,
+				meta: [...version, took],
+			});
 			reply.createDiv({
 				cls: 'baton-error-body',
 				text: record.output.response || 'Unknown error',
@@ -353,5 +451,6 @@ export class BatonView extends ItemView {
 		this.renderGo();
 		this.newButton.setDisabled(busy);
 		this.model.setDisabled(busy);
+		this.variant.setDisabled(busy);
 	}
 }
