@@ -9,6 +9,7 @@ import {
 	Setting,
 	TextAreaComponent,
 	WorkspaceLeaf,
+	setIcon,
 } from 'obsidian';
 import { linkFolder } from './linkFolder';
 import { Session } from './session';
@@ -20,6 +21,46 @@ const MODEL_LABELS: Record<ModelName, string> = {
 	claude: 'Claude',
 	gemini: 'Gemini',
 };
+
+/** Author line: optional model dot + colored name, then muted meta parts. */
+interface WhoLine {
+	model?: ModelName;
+	label: string;
+	error?: boolean;
+	meta?: string[];
+}
+
+function renderWho(parent: HTMLElement, who: WhoLine): HTMLElement {
+	const el = parent.createDiv({ cls: 'baton-who' });
+	if (who.model) el.createSpan({ cls: `baton-dot baton-dot-${who.model}` });
+	el.createEl('b', {
+		text: who.label,
+		cls: who.model ? `baton-name-${who.model}` : '',
+	});
+	if (who.error) {
+		el.createSpan({ text: '·' });
+		el.createEl('b', { text: 'Error', cls: 'baton-error-text' });
+	}
+	for (const part of who.meta ?? []) el.createSpan({ text: `· ${part}` });
+	return el;
+}
+
+/** Put each rendered table in a bordered box that scrolls sideways if it must. */
+function wrapTables(body: HTMLElement): void {
+	body.querySelectorAll('table').forEach((table) => {
+		const wrap = createDiv({ cls: 'baton-table-wrap' });
+		table.replaceWith(wrap);
+		wrap.appendChild(table);
+	});
+}
+
+/** 850 ms → "0.9s", 12_300 ms → "12s", 75_000 ms → "1m 15s". */
+function formatDuration(ms: number): string {
+	const seconds = ms / 1000;
+	if (seconds < 10) return `${seconds.toFixed(1)}s`;
+	if (seconds < 60) return `${Math.floor(seconds)}s`;
+	return `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
+}
 
 /** Asks before discarding the current session; runs onConfirm only on "New session". */
 class ConfirmNewSessionModal extends Modal {
@@ -58,10 +99,13 @@ class ConfirmNewSessionModal extends Modal {
 export class BatonView extends ItemView {
 	private session: Session;
 	private turns = 0;
+	private lastModel: ModelName | null = null;
 	private messagesEl!: HTMLDivElement;
 	private input!: TextAreaComponent;
 	private model!: DropdownComponent;
+	private modelDot!: HTMLSpanElement;
 	private goButton!: ButtonComponent;
+	private escHint!: HTMLSpanElement;
 	private newButton!: ButtonComponent;
 	private busy = false;
 	private cancelled = false;
@@ -95,12 +139,14 @@ export class BatonView extends ItemView {
 		this.contentEl.addClass('baton-view');
 
 		this.messagesEl = this.contentEl.createDiv({ cls: 'baton-messages' });
+		this.messagesEl.setAttr('role', 'log');
 
 		const inputArea = this.contentEl.createDiv({ cls: 'baton-input' });
 		this.input = new TextAreaComponent(inputArea).setPlaceholder(
-			'Ask something… (Enter to send, Shift+Enter for a new line)',
+			'Ask something… Enter to send, Shift+Enter for a new line',
 		);
 		this.input.inputEl.addClass('baton-textarea');
+		this.input.inputEl.rows = 3;
 		this.registerDomEvent(this.input.inputEl, 'keydown', (e) => {
 			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
@@ -112,29 +158,66 @@ export class BatonView extends ItemView {
 		});
 
 		const controls = inputArea.createDiv({ cls: 'baton-controls' });
-		this.model = new DropdownComponent(controls);
+
+		const picker = controls.createDiv({ cls: 'baton-picker' });
+		this.modelDot = picker.createSpan({ cls: 'baton-dot' });
+		this.model = new DropdownComponent(picker).onChange(() =>
+			this.updateModelDot(),
+		);
 		for (const [name, label] of Object.entries(MODEL_LABELS)) {
 			this.model.addOption(name, label);
 		}
-		const buttons = controls.createDiv({ cls: 'baton-buttons' });
-		new ButtonComponent(buttons)
-			.setIcon('link')
-			.setTooltip('Link a folder into this vault')
+		this.model.selectEl.addClass('baton-select');
+		this.updateModelDot();
+
+		new ButtonComponent(controls)
+			.setIcon('folder-input')
+			.setTooltip('Link folder')
+			.setClass('baton-btn')
+			.setClass('baton-icon-btn')
 			.onClick(() => void linkFolder(this.vaultPath));
-		this.newButton = new ButtonComponent(buttons)
-			.setButtonText('New session')
+		this.newButton = new ButtonComponent(controls)
+			.setIcon('message-square-plus')
+			.setTooltip('New session')
+			.setClass('baton-btn')
+			.setClass('baton-icon-btn')
 			.onClick(() => this.startNewSession());
-		this.goButton = new ButtonComponent(buttons)
-			.setButtonText('Go')
-			.setCta()
+
+		controls.createSpan({ cls: 'baton-spacer' });
+		this.escHint = controls.createSpan({ cls: 'baton-esc', text: 'Esc' });
+		this.goButton = new ButtonComponent(controls)
+			.setClass('baton-btn')
+			.setClass('baton-go')
 			.onClick(() => (this.busy ? this.cancel() : void this.send()));
+		this.renderGo();
+	}
+
+	private updateModelDot(): void {
+		const model = this.model.getValue() as ModelName;
+		this.modelDot.className = `baton-dot baton-dot-${model}`;
+		this.contentEl.dataset.model = model;
+	}
+
+	/** Go (accent) when idle; Stop (neutral, square icon) while a turn runs. */
+	private renderGo(): void {
+		const btn = this.goButton.buttonEl;
+		btn.empty();
+		btn.toggleClass('is-stop', this.busy);
+		this.escHint.toggle(this.busy);
+		if (this.busy) {
+			setIcon(btn.createSpan({ cls: 'baton-stop-icon' }), 'square');
+			btn.createSpan({ text: this.cancelled ? 'Stopping…' : 'Stop' });
+		} else {
+			btn.setText('Go');
+		}
+		this.goButton.setDisabled(this.cancelled);
 	}
 
 	/** Stop button / Esc while a turn is running: kills the CLI process. */
 	private cancel(): void {
 		if (!this.busy || this.cancelled) return;
 		this.cancelled = true;
-		this.goButton.setButtonText('Stopping…').setDisabled(true);
+		this.renderGo();
 		this.session.cancelPrompt();
 	}
 
@@ -146,52 +229,104 @@ export class BatonView extends ItemView {
 		this.setBusy(true);
 		this.input.setValue('');
 
-		this.addMessage('user', 'You', prompt);
-		const pending = this.addMessage(
-			'model',
-			MODEL_LABELS[model],
-			'Thinking…',
-		);
-
-		const record = await this.session.ask(model, prompt);
-		this.turns++;
-		pending.remove();
-		if (record.output.status === 'SUCCESS') {
-			this.addMessage(
-				'model',
-				MODEL_LABELS[model],
-				record.output.response,
-			);
-		} else if (record.output.status === 'CANCELLED') {
-			this.addMessage('error', MODEL_LABELS[model], 'Cancelled.');
-		} else {
-			this.addMessage(
-				'error',
-				`${MODEL_LABELS[model]} · error`,
-				record.output.response || 'Unknown error',
-			);
+		if (this.lastModel && this.lastModel !== model) {
+			this.addHandoff(this.lastModel, model);
 		}
+		this.lastModel = model;
+
+		const turn = this.messagesEl.createDiv({ cls: 'baton-turn' });
+		this.addUser(turn, prompt);
+		const pending = this.addPending(turn, model);
+
+		let record;
+		try {
+			record = await this.session.ask(model, prompt);
+		} finally {
+			pending.stop();
+		}
+		const took = formatDuration(pending.elapsedMs());
+		this.turns++;
+		const label = MODEL_LABELS[model];
+		const reply = turn.createDiv({ cls: 'baton-reply' });
+		const status = record.output.status;
+		if (status === 'SUCCESS') {
+			renderWho(reply, { model, label, meta: [took] });
+			const body = reply.createDiv({ cls: 'baton-body' });
+			void MarkdownRenderer.render(
+				this.app,
+				record.output.response,
+				body,
+				'',
+				this,
+			).then(() => wrapTables(body));
+		} else if (status === 'CANCELLED') {
+			renderWho(reply, { model, label, meta: ['Cancelled', took] });
+		} else {
+			renderWho(reply, { model, label, error: true, meta: [took] });
+			reply.createDiv({
+				cls: 'baton-error-body',
+				text: record.output.response || 'Unknown error',
+			});
+		}
+		this.scrollToEnd();
 		this.setBusy(false);
 		this.input.inputEl.focus();
 	}
 
-	private addMessage(
-		kind: 'user' | 'model' | 'error',
-		author: string,
-		text: string,
-	): HTMLDivElement {
-		const el = this.messagesEl.createDiv({
-			cls: `baton-message baton-message-${kind}`,
+	private addUser(turn: HTMLElement, text: string): void {
+		const el = turn.createDiv({ cls: 'baton-user' });
+		renderWho(el, { label: 'You' });
+		el.createDiv({ cls: 'baton-bubble', text });
+		this.scrollToEnd();
+	}
+
+	/** Quiet divider when the next turn goes to a different model. */
+	private addHandoff(from: ModelName, to: ModelName): void {
+		const el = this.messagesEl.createDiv({ cls: 'baton-handoff' });
+		el.setAttr('role', 'separator');
+		el.createSpan({ cls: 'baton-rule' });
+		el.createSpan({ cls: `baton-dot baton-dot-${from}` });
+		setIcon(el.createSpan({ cls: 'baton-handoff-arrow' }), 'arrow-right');
+		el.createSpan({ cls: `baton-dot baton-dot-${to}` });
+		const text = el.createSpan({ text: 'Handed to ' });
+		text.createEl('b', {
+			text: MODEL_LABELS[to],
+			cls: `baton-name-${to}`,
 		});
-		el.createDiv({ cls: 'baton-author', text: author });
-		const body = el.createDiv({ cls: 'baton-body' });
-		if (kind === 'model') {
-			void MarkdownRenderer.render(this.app, text, body, '', this);
-		} else {
-			body.setText(text);
-		}
+		el.createSpan({ cls: 'baton-rule' });
+	}
+
+	/** Placeholder while a turn runs: model-colored pulsing dots + a live timer. */
+	private addPending(
+		turn: HTMLElement,
+		model: ModelName,
+	): { stop: () => void; elapsedMs: () => number } {
+		const start = performance.now();
+		const el = turn.createDiv({ cls: 'baton-reply' });
+		renderWho(el, { model, label: MODEL_LABELS[model] });
+		const row = el.createDiv({ cls: 'baton-pending-row' });
+		const dots = row.createSpan({ cls: `baton-dots baton-text-${model}` });
+		for (let i = 0; i < 3; i++) dots.createSpan();
+		row.createSpan({ text: 'Thinking' }).setAttr('role', 'status');
+		const timer = row.createSpan({ cls: 'baton-timer', text: '0.0s' });
+		this.scrollToEnd();
+
+		const tick = window.setInterval(() => {
+			timer.setText(formatDuration(performance.now() - start));
+		}, 100);
+		let end: number | null = null;
+		return {
+			stop: () => {
+				window.clearInterval(tick);
+				end ??= performance.now();
+				el.remove();
+			},
+			elapsedMs: () => (end ?? performance.now()) - start,
+		};
+	}
+
+	private scrollToEnd(): void {
 		this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
-		return el;
 	}
 
 	private startNewSession(): void {
@@ -207,6 +342,7 @@ export class BatonView extends ItemView {
 		this.session = this.newSession();
 		new Notice('New session started.');
 		this.turns = 0;
+		this.lastModel = null;
 		this.messagesEl.empty();
 		this.input.inputEl.focus();
 	}
@@ -214,7 +350,7 @@ export class BatonView extends ItemView {
 	private setBusy(busy: boolean): void {
 		this.busy = busy;
 		this.cancelled = false;
-		this.goButton.setButtonText(busy ? 'Stop' : 'Go').setDisabled(false);
+		this.renderGo();
 		this.newButton.setDisabled(busy);
 		this.model.setDisabled(busy);
 	}

@@ -1,47 +1,144 @@
+/* Baton — "Quiet Sidebar". Every color is derived from the active theme. */
 .baton-view {
+	--baton-bg: color-mix(in srgb, var(--background-secondary) 80%, black);
+	--baton-claude: #d97757; /* Claude brand orange */
+	--baton-gemini: var(--color-blue);
+	--baton-claude-text: color-mix(
+		in srgb,
+		var(--color-orange) 70%,
+		var(--text-normal)
+	);
+	--baton-gemini-text: color-mix(
+		in srgb,
+		var(--color-blue) 45%,
+		var(--text-normal)
+	);
+	--baton-user-bg: color-mix(
+		in srgb,
+		var(--interactive-accent) 16%,
+		var(--baton-bg)
+	);
+	--baton-error: color-mix(
+		in srgb,
+		var(--text-error) 75%,
+		var(--text-normal)
+	);
 	display: flex;
 	flex-direction: column;
 	height: 100%;
 	padding: 0 !important;
+	background: var(--baton-bg);
+	color: var(--text-normal);
+	font-size: calc(var(--font-text-size) - 2px);
+	line-height: 1.55;
 }
 
+/* ---------- Message list ---------- */
 .baton-messages {
-	flex: 1;
+	flex: 1 1 auto;
+	min-height: 0;
 	overflow-y: auto;
-	padding: var(--size-4-3);
+	overflow-x: hidden;
+	padding: 4px 14px 16px;
+}
+
+.baton-turn {
 	display: flex;
 	flex-direction: column;
-	gap: var(--size-4-3);
+	gap: 14px;
+	padding: 14px 0 18px;
+	min-width: 0;
 }
 
-.baton-message {
+/* Hairline between turns (not after a handoff divider, which is its own separator) */
+.baton-turn + .baton-turn {
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: 16px;
+}
+
+/* Author line: small muted caps, model dot + colored name */
+.baton-who {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	line-height: 16px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+	user-select: none;
+}
+
+.baton-who b {
+	font-weight: 600;
+}
+
+.baton-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	flex: none;
+}
+
+.baton-dot-claude {
+	background: var(--baton-claude);
+}
+
+.baton-dot-gemini {
+	background: var(--baton-gemini);
+}
+
+.baton-name-claude {
+	color: var(--baton-claude-text);
+}
+
+.baton-name-gemini {
+	color: var(--baton-gemini-text);
+}
+
+.baton-text-claude {
+	color: var(--baton-claude);
+}
+
+.baton-text-gemini {
+	color: var(--baton-gemini);
+}
+
+.baton-error-text {
+	color: var(--baton-error);
+}
+
+/* You: right-aligned, accent-tinted bubble */
+.baton-user {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+}
+
+.baton-bubble {
 	max-width: 85%;
-	padding: var(--size-4-2) var(--size-4-3);
+	padding: 7px 11px;
 	border-radius: var(--radius-m);
+	background: var(--baton-user-bg);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 	user-select: text;
 }
 
-.baton-message-user {
-	align-self: flex-end;
-	background: var(--background-modifier-hover);
-	white-space: pre-wrap;
+/* Model reply: no bubble, full panel width */
+.baton-reply {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
 }
 
-.baton-message-model {
-	align-self: flex-start;
-}
-
-.baton-message-error {
-	align-self: flex-start;
-	border: 1px solid var(--text-error);
-	color: var(--text-error);
-	white-space: pre-wrap;
-}
-
-.baton-author {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-	margin-bottom: var(--size-4-1);
+.baton-body {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: break-word;
+	user-select: text;
 }
 
 .baton-body > :first-child {
@@ -52,29 +149,327 @@
 	margin-bottom: 0;
 }
 
+.baton-body p {
+	margin: 0 0 8px;
+}
+
+.baton-body code {
+	font-family: var(--font-monospace);
+	font-size: 0.88em;
+}
+
+.baton-error-body {
+	font-size: 13px;
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+/* Tables: outlined, at panel width, cells wrap; the box scrolls sideways only as a last resort */
+.baton-table-wrap {
+	max-width: 100%;
+	overflow-x: auto;
+	margin: 8px 0;
+}
+
+.baton-body .baton-table-wrap table {
+	width: 100%;
+	margin: 0;
+	border-collapse: separate;
+	border-spacing: 0;
+	overflow: clip;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	font-size: 0.93em;
+	line-height: 1.35;
+}
+
+.baton-body .baton-table-wrap th,
+.baton-body .baton-table-wrap td {
+	padding: 5px 7px;
+	text-align: left;
+	vertical-align: top;
+	overflow-wrap: break-word;
+	border: none;
+	border-bottom: 1px solid var(--background-modifier-border);
+	border-right: 1px solid var(--background-modifier-border);
+}
+
+.baton-body .baton-table-wrap thead th {
+	font-weight: 600;
+	background: color-mix(in srgb, var(--text-normal) 5%, transparent);
+}
+
+.baton-body .baton-table-wrap tr > :last-child {
+	border-right: 0;
+}
+
+.baton-body .baton-table-wrap tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+/* Code blocks / diagrams: never wrap; scroll sideways inside their own box */
+.baton-body pre {
+	margin: 8px 0;
+	padding: 10px 12px;
+	max-width: 100%;
+	overflow-x: auto;
+	white-space: pre;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	font-size: 0.9em;
+	line-height: 1.45;
+}
+
+.baton-body pre code {
+	white-space: pre;
+	overflow-wrap: normal;
+	word-break: normal;
+	font-size: inherit;
+}
+
+.baton-body img,
+.baton-body svg {
+	max-width: 100%;
+	height: auto;
+}
+
+/* Handoff divider: ── ● → ● HANDED TO GEMINI ── */
+.baton-handoff {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 0;
+	font-size: 11px;
+	line-height: 16px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+	user-select: none;
+}
+
+.baton-handoff b {
+	font-weight: 600;
+}
+
+.baton-rule {
+	flex: 1 1 auto;
+	height: 1px;
+	background: var(--background-modifier-border);
+}
+
+.baton-handoff-arrow {
+	display: inline-flex;
+}
+
+.baton-handoff-arrow svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* Thinking: model-colored pulsing dots + live timer */
+.baton-pending-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--text-muted);
+}
+
+.baton-timer {
+	font-family: var(--font-monospace);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+}
+
+.baton-dots {
+	display: inline-flex;
+	gap: 3px;
+}
+
+.baton-dots span {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: currentColor;
+	animation: baton-pulse 1.2s ease-in-out infinite;
+}
+
+.baton-dots span:nth-child(2) {
+	animation-delay: 0.15s;
+}
+
+.baton-dots span:nth-child(3) {
+	animation-delay: 0.3s;
+}
+
+@keyframes baton-pulse {
+	0%,
+	70%,
+	100% {
+		opacity: 0.25;
+		transform: translateY(0);
+	}
+	35% {
+		opacity: 1;
+		transform: translateY(-2px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.baton-dots span {
+		animation: none;
+		opacity: 0.7;
+	}
+}
+
+/* ---------- Input area ---------- */
 .baton-input {
-	border-top: 1px solid var(--background-modifier-border);
-	padding: var(--size-4-3);
-	/* Clear Obsidian's floating status bar, which overlaps the bottom-right corner */
-	padding-bottom: calc(var(--size-4-3) + 20px);
+	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: var(--size-4-2);
+	gap: 8px;
+	/* Bottom padding clears Obsidian's floating status bar */
+	padding: 10px 14px 34px;
+	border-top: 1px solid var(--background-modifier-border);
 }
 
 .baton-textarea {
 	width: 100%;
-	min-height: 4em;
-	resize: vertical;
+	min-height: 66px;
+	resize: none;
+	padding: 8px 10px;
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-modifier-form-field);
+	color: var(--text-normal);
+	font: inherit;
+	line-height: 1.45;
+}
+
+.baton-textarea:focus {
+	outline: none;
+	border-color: var(--interactive-accent);
+	box-shadow: none;
 }
 
 .baton-controls {
 	display: flex;
-	justify-content: space-between;
 	align-items: center;
+	gap: 2px;
+	min-width: 0;
 }
 
-.baton-buttons {
-	display: flex;
-	gap: var(--size-4-2);
+.baton-spacer {
+	flex: 1 1 auto;
+}
+
+/* Flat buttons: transparent until hovered */
+.baton-controls .baton-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--radius-s);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: 12px;
+	cursor: pointer;
+	flex: none;
+}
+
+.baton-controls .baton-btn:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.baton-controls .baton-icon-btn {
+	width: 28px;
+	padding: 0;
+	justify-content: center;
+}
+
+.baton-controls .baton-icon-btn svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* Model picker: dot + plain select that looks like a flat button */
+.baton-picker {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding-left: 6px;
+	border-radius: var(--radius-s);
+}
+
+.baton-picker:hover {
+	background: var(--background-modifier-hover);
+}
+
+.baton-picker .baton-select {
+	height: 28px;
+	padding: 0 22px 0 4px;
+	border: 0;
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: 12px;
+}
+
+.baton-picker .baton-select:focus {
+	box-shadow: none;
+}
+
+/* Go takes the selected model's color; Stop is neutral */
+.baton-view {
+	--baton-go: var(--interactive-accent);
+}
+
+/* Darker shade on the button so white text stays readable (brand orange + white is ~3:1) */
+.baton-view[data-model='claude'] {
+	--baton-go: color-mix(in srgb, var(--baton-claude) 78%, black);
+}
+
+.baton-view[data-model='gemini'] {
+	--baton-go: var(--baton-gemini);
+}
+
+.baton-controls .baton-go {
+	padding: 0 12px;
+	background: var(--baton-go);
+	color: var(--text-on-accent);
+	font-weight: 600;
+}
+
+.baton-controls .baton-go:hover {
+	background: color-mix(in srgb, var(--baton-go) 85%, white);
+	color: var(--text-on-accent);
+}
+
+.baton-controls .baton-go.is-stop {
+	padding: 0 10px;
+	background: color-mix(in srgb, var(--text-normal) 10%, transparent);
+	color: var(--text-normal);
+	font-weight: 400;
+}
+
+.baton-stop-icon {
+	display: inline-flex;
+}
+
+.baton-stop-icon svg {
+	width: 10px;
+	height: 10px;
+	fill: currentColor;
+}
+
+.baton-esc {
+	font-size: 11px;
+	color: var(--text-muted);
+	margin-right: 6px;
 }
