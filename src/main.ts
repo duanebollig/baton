@@ -1,4 +1,4 @@
-import { Plugin, Notice, FileSystemAdapter } from 'obsidian';
+import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
 import { getBrainRoot } from './instructions';
 import { BatonView, VIEW_ID } from './view';
 
@@ -18,6 +18,10 @@ export default class BatonPlugin extends Plugin {
 		};
 	}
 	async onload() {
+		addIcon(
+			'baton',
+			'<g transform="scale(4.1667)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7H8C12.5 7 11.5 17 16 17H22M16 7H22M2 17H8"/></g>',
+		);
 		this.registerView(VIEW_ID, (leaf) => {
 			const { vaultPath, brainPath } = this.getVaultAndRootPaths();
 			if (brainPath === null) {
