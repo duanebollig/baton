@@ -41,6 +41,7 @@ export async function askClaude(
 	linkedDirs: string[],
 	sessionId?: string,
 	signal?: AbortSignal,
+	modelId?: string,
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	try {
@@ -58,9 +59,8 @@ export async function askClaude(
 			'--allowed-tools',
 			...ALLOWED_TOOLS,
 		];
-		if (sessionId) {
-			execList.push('--resume', sessionId);
-		}
+		if (modelId) execList.push('--model', modelId);
+		if (sessionId) execList.push('--resume', sessionId);
 		const { stdout } = await execFileAsync(CLAUDE, execList, {
 			cwd: vaultPath,
 			signal,
