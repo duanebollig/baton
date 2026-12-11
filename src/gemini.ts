@@ -38,6 +38,7 @@ export async function askGemini(
 	sessionId?: string,
 	signal?: AbortSignal,
 	modelId?: string,
+	effort?: string,
 ): Promise<PromptRecord> {
 	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
 	const timestamp = new Date().toISOString();
@@ -52,6 +53,7 @@ export async function askGemini(
 			...linkedDirs.flatMap((dir) => ['--add-dir', dir]),
 		];
 		if (modelId) execList.push('--model', modelId);
+		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
 		const { stdout } = await execFileAsync(AGY, execList, {
 			cwd: BATON_DIRECTORY,

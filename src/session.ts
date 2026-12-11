@@ -38,6 +38,7 @@ export class Session {
 		model: ModelName,
 		prompt: string,
 		modelId?: string,
+		effort?: string,
 	): Promise<PromptRecord> {
 		this.abortController = new AbortController();
 		const symlinks = getLinkedDirs(this.vaultPath, this.configDir);
@@ -53,6 +54,7 @@ export class Session {
 					this.sessionIds[model],
 					this.abortController.signal,
 					modelId,
+					effort,
 				);
 				break;
 			case 'gemini':
@@ -64,6 +66,7 @@ export class Session {
 					this.sessionIds[model],
 					this.abortController.signal,
 					modelId,
+					effort,
 				);
 				break;
 		}
