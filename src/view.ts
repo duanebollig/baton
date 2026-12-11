@@ -10,6 +10,7 @@ import {
 	TextAreaComponent,
 	WorkspaceLeaf,
 } from 'obsidian';
+import { linkFolder } from './linkFolder';
 import { Session } from './session';
 import { ModelName } from './types';
 
@@ -116,6 +117,10 @@ export class BatonView extends ItemView {
 			this.model.addOption(name, label);
 		}
 		const buttons = controls.createDiv({ cls: 'baton-buttons' });
+		new ButtonComponent(buttons)
+			.setIcon('link')
+			.setTooltip('Link a folder into this vault')
+			.onClick(() => void linkFolder(this.vaultPath));
 		this.newButton = new ButtonComponent(buttons)
 			.setButtonText('New session')
 			.onClick(() => this.startNewSession());
