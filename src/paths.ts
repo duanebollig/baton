@@ -9,7 +9,7 @@ interface ConfigLayoutPaths {
 	// guideFile: string;
 }
 
-const CONFIG_FOLDER_NAME = 'Baton-Config';
+const CONFIG_FOLDER_NAME = '_Baton-Config';
 
 export const RELAY_FILENAME = 'RELAY.md';
 
