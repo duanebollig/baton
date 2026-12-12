@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { configPaths } from './paths';
+import { getRootConfigPaths } from './paths';
 
 export interface MemoryEntry {
 	name: string;
@@ -8,11 +8,11 @@ export interface MemoryEntry {
 }
 
 export function loadMemory(root: string): string {
-	const memoryPath = configPaths(root).memoryFile;
-	const header = `Long term memory at ${memoryPath}`;
+	const memoryFile = getRootConfigPaths(root).memoryFile;
+	const header = `Long term memory at ${memoryFile}`;
 	const emptyHeader = `${header} (empty).`;
-	if (!fs.existsSync(memoryPath)) return emptyHeader;
-	const text = fs.readFileSync(memoryPath, 'utf-8');
+	if (!fs.existsSync(memoryFile)) return emptyHeader;
+	const text = fs.readFileSync(memoryFile, 'utf-8');
 	const trimmed = text.trim();
 	if (trimmed.length === 0) return emptyHeader;
 	const entries = trimmed
@@ -40,6 +40,6 @@ export function loadMemory(root: string): string {
 	if (deduped.length === 0) return emptyHeader;
 	const lines = deduped.map((entry) => JSON.stringify(entry));
 	const joined = lines.join('\n');
-	fs.writeFileSync(memoryPath, joined + '\n');
+	fs.writeFileSync(memoryFile, joined + '\n');
 	return `${header}. One JSON entry per line (name, desc, date of last change):\n${joined}`;
 }

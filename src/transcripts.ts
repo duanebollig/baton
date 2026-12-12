@@ -1,19 +1,19 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { resolveRoot } from './instructions';
+import { resolveRoot } from './relays';
 import { getNowTimestamp } from './utils';
 import { PromptRecord } from './types';
-import { configPaths } from './paths';
+import { getRootConfigPaths } from './paths';
 
-function getTranscriptLocation(vaultPath: string): {
+function getTranscriptLocation(vaultFolder: string): {
 	folder: string;
 	tag: string;
 } {
-	const root = resolveRoot(vaultPath);
-	const folder = configPaths(root).transcriptsFolder;
+	const root = resolveRoot(vaultFolder);
+	const folder = getRootConfigPaths(root).transcriptsFolder;
 	fs.mkdirSync(folder, { recursive: true });
-	const tag = path.relative(root, vaultPath).replaceAll(path.sep, '__');
+	const tag = path.relative(root, vaultFolder).replaceAll(path.sep, '__');
 	return { folder, tag };
 }
 
@@ -23,11 +23,11 @@ function transcriptSuffix(tag: string): string {
 
 /**
  * Creates a path to a new transcript. Does not create the file.
- * @param vaultPath - path of the vault
+ * @param vaultFolder - path of the vault
  * @returns - transcript file name
  */
-export function newTranscriptPath(vaultPath: string): string {
-	const { folder, tag } = getTranscriptLocation(vaultPath);
+export function newTranscriptFile(vaultFolder: string): string {
+	const { folder, tag } = getTranscriptLocation(vaultFolder);
 	const { date, time } = getNowTimestamp();
 	return path.join(folder, `${date}_${time}${transcriptSuffix(tag)}`);
 }
@@ -42,11 +42,11 @@ export function toTurn(record: PromptRecord) {
 }
 
 export function getPreviousSessionTail(
-	vaultPath: string,
+	vaultFolder: string,
 	currentFile: string,
 	turns: number,
 ): string {
-	const { folder, tag } = getTranscriptLocation(vaultPath);
+	const { folder, tag } = getTranscriptLocation(vaultFolder);
 	const transcripts = fs.readdirSync(folder);
 	const previousName = transcripts
 		.filter(

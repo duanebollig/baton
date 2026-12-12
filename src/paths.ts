@@ -1,7 +1,7 @@
 import * as path from 'path';
 
 interface ConfigLayoutPaths {
-	brainFile: string;
+	coreFile: string;
 	memoryFile: string;
 	// connectorsFile: string;
 	// skillsFolder: string;
@@ -11,13 +11,13 @@ interface ConfigLayoutPaths {
 
 const CONFIG_FOLDER_NAME = 'Baton-Config';
 
-export const INSTRUCTIONS_FILENAME = 'INSTRUCTIONS.md';
+export const RELAY_FILENAME = 'RELAY.md';
 
-export function configPaths(root: string): ConfigLayoutPaths {
-	const configPath = path.join(root, CONFIG_FOLDER_NAME);
+export function getRootConfigPaths(root: string): ConfigLayoutPaths {
+	const configFolder = path.join(root, CONFIG_FOLDER_NAME);
 	return {
-		brainFile: path.join(configPath, 'BRAIN.md'),
-		memoryFile: path.join(configPath, '.memory.jsonl'),
-		transcriptsFolder: path.join(configPath, '.Transcripts'),
+		coreFile: path.join(configFolder, 'CORE.md'),
+		memoryFile: path.join(configFolder, '.memory.jsonl'),
+		transcriptsFolder: path.join(configFolder, '.Transcripts'),
 	};
 }

@@ -3,35 +3,31 @@ import * as fs from 'fs';
 import { askClaude } from './claude';
 import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
-import {
-	getInstructionPaths,
-	buildInstructions,
-	resolveRoot,
-} from './instructions';
+import { getRelayFiles, buildRelays, resolveRoot } from './relays';
 import {
 	getPreviousSessionTail,
-	newTranscriptPath,
+	newTranscriptFile,
 	toTurn,
 } from './transcripts';
 import { loadMemory } from './memory';
-import { getLinkedDirs } from './links';
+import { getLinkedFolders } from './links';
 
 const NUM_PREVIOUS_TURNS = 10;
 
 export class Session {
 	private records: PromptRecord[] = [];
 	private sessionIds: Partial<Record<ModelName, string>> = {};
-	private readonly vaultPath: string;
+	private readonly vaultFolder: string;
 	private readonly transcriptFile: string;
 	private abortController?: AbortController;
 	private readonly root: string;
-	private readonly configDir: string;
+	private readonly obsidianConfigFolder: string;
 
-	constructor(vaultPath: string, configDir: string) {
-		this.vaultPath = vaultPath;
-		this.transcriptFile = newTranscriptPath(vaultPath);
-		this.root = resolveRoot(vaultPath);
-		this.configDir = configDir;
+	constructor(vaultFolder: string, obsidianConfigFolder: string) {
+		this.vaultFolder = vaultFolder;
+		this.transcriptFile = newTranscriptFile(vaultFolder);
+		this.root = resolveRoot(vaultFolder);
+		this.obsidianConfigFolder = obsidianConfigFolder;
 	}
 
 	public async ask(
@@ -41,7 +37,10 @@ export class Session {
 		effort?: string,
 	): Promise<PromptRecord> {
 		this.abortController = new AbortController();
-		const symlinks = getLinkedDirs(this.vaultPath, this.configDir);
+		const symlinks = getLinkedFolders(
+			this.vaultFolder,
+			this.obsidianConfigFolder,
+		);
 		const toSend = this.buildPromptFor(model, prompt);
 		let response: PromptRecord;
 		switch (model) {
@@ -49,7 +48,7 @@ export class Session {
 				response = await askClaude(
 					prompt,
 					toSend,
-					this.vaultPath,
+					this.vaultFolder,
 					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
@@ -61,7 +60,7 @@ export class Session {
 				response = await askGemini(
 					prompt,
 					toSend,
-					this.vaultPath,
+					this.vaultFolder,
 					symlinks,
 					this.sessionIds[model],
 					this.abortController.signal,
@@ -112,17 +111,17 @@ export class Session {
 		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
 	}
 
-	private loadInstructions(): string | undefined {
-		return buildInstructions(getInstructionPaths(this.vaultPath));
+	private loadRelays(): string | undefined {
+		return buildRelays(getRelayFiles(this.vaultFolder));
 	}
 
 	private buildBase(): string {
 		return [
-			`Brain root: ${this.root}`,
-			this.loadInstructions(),
+			`Core root: ${this.root}`,
+			this.loadRelays(),
 			loadMemory(this.root),
 			getPreviousSessionTail(
-				this.vaultPath,
+				this.vaultFolder,
 				this.transcriptFile,
 				NUM_PREVIOUS_TURNS,
 			),

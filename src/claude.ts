@@ -5,7 +5,7 @@ import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
-import { resolveRoot } from './instructions';
+import { resolveRoot } from './relays';
 
 const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
 const ALLOWED_TOOLS = [
@@ -37,8 +37,8 @@ const execFileAsync = promisify(execFile);
 export async function askClaude(
 	prompt: string,
 	toSend: string,
-	vaultPath: string,
-	linkedDirs: string[],
+	vaultFolder: string,
+	linkedFolders: string[],
 	sessionId?: string,
 	signal?: AbortSignal,
 	modelId?: string,
@@ -55,8 +55,8 @@ export async function askClaude(
 			'acceptEdits',
 			'--safe-mode',
 			'--add-dir',
-			resolveRoot(vaultPath),
-			...linkedDirs.flatMap((dir) => ['--add-dir', dir]),
+			resolveRoot(vaultFolder),
+			...linkedFolders.flatMap((dir) => ['--add-dir', dir]),
 			'--allowed-tools',
 			...ALLOWED_TOOLS,
 		];
@@ -64,7 +64,7 @@ export async function askClaude(
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--resume', sessionId);
 		const { stdout } = await execFileAsync(CLAUDE, execList, {
-			cwd: vaultPath,
+			cwd: vaultFolder,
 			signal,
 			timeout: CLI_TIMEOUT_MS,
 		});

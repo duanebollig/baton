@@ -184,14 +184,14 @@ export class BatonView extends ItemView {
 
 	constructor(
 		leaf: WorkspaceLeaf,
-		private readonly vaultPath: string,
+		private readonly vaultFolder: string,
 	) {
 		super(leaf);
 		this.session = this.newSession();
 	}
 
 	private newSession(): Session {
-		return new Session(this.vaultPath, this.app.vault.configDir);
+		return new Session(this.vaultFolder, this.app.vault.configDir);
 	}
 
 	getViewType(): string {
@@ -286,7 +286,7 @@ export class BatonView extends ItemView {
 			.setTooltip('Link folder')
 			.setClass('baton-btn')
 			.setClass('baton-icon-btn')
-			.onClick(() => void linkFolder(this.vaultPath));
+			.onClick(() => void linkFolder(this.vaultFolder));
 		this.newButton = new ButtonComponent(actions)
 			.setIcon('message-square-plus')
 			.setTooltip('New session')

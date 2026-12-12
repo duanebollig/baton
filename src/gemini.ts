@@ -6,10 +6,10 @@ import { promisify } from 'util';
 
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
-import { resolveRoot } from './instructions';
+import { resolveRoot } from './relays';
 
 const AGY = path.join(os.homedir(), '.local', 'bin', 'agy');
-const BATON_DIRECTORY = path.join(os.tmpdir(), 'baton');
+const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
 
 interface RawAgyOutput {
 	response: string;
@@ -33,14 +33,14 @@ const execFileAsync = promisify(execFile);
 export async function askGemini(
 	prompt: string,
 	toSend: string,
-	vaultPath: string,
-	linkedDirs: string[],
+	vaultFolder: string,
+	linkedFolders: string[],
 	sessionId?: string,
 	signal?: AbortSignal,
 	modelId?: string,
 	effort?: string,
 ): Promise<PromptRecord> {
-	fs.mkdirSync(BATON_DIRECTORY, { recursive: true });
+	fs.mkdirSync(BATON_TMP_FOLDER, { recursive: true });
 	const timestamp = new Date().toISOString();
 	try {
 		const execList = [
@@ -49,14 +49,14 @@ export async function askGemini(
 			'--output-format',
 			'json',
 			'--add-dir',
-			resolveRoot(vaultPath),
-			...linkedDirs.flatMap((dir) => ['--add-dir', dir]),
+			resolveRoot(vaultFolder),
+			...linkedFolders.flatMap((dir) => ['--add-dir', dir]),
 		];
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
 		const { stdout } = await execFileAsync(AGY, execList, {
-			cwd: BATON_DIRECTORY,
+			cwd: BATON_TMP_FOLDER,
 			signal,
 			timeout: CLI_TIMEOUT_MS,
 		});

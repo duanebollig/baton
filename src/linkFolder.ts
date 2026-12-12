@@ -50,7 +50,7 @@ function isInside(child: string, parent: string): boolean {
  * Link-folder flow: pick an outside folder, pick where in the vault the link
  * goes, then create `<destination>/<folder name>` as a symlink to it.
  */
-export async function linkFolder(vaultPath: string): Promise<void> {
+export async function linkFolder(vaultFolder: string): Promise<void> {
 	const dialog = getDialog();
 	if (!dialog) {
 		new Notice('Folder picker is unavailable in this Obsidian build.');
@@ -68,11 +68,11 @@ export async function linkFolder(vaultPath: string): Promise<void> {
 		dialog,
 		'Where should the link go? (a folder inside this vault)',
 		'Put link here',
-		vaultPath,
+		vaultFolder,
 	);
 	if (!destination) return;
 
-	const realVault = fs.realpathSync(vaultPath);
+	const realVault = fs.realpathSync(vaultFolder);
 	const realSource = fs.realpathSync(source);
 	const realDestination = fs.realpathSync(destination);
 
@@ -91,22 +91,22 @@ export async function linkFolder(vaultPath: string): Promise<void> {
 		return;
 	}
 
-	const linkPath = path.join(destination, path.basename(realSource));
-	if (fs.existsSync(linkPath) || isSymlink(linkPath)) {
+	const linkedFolder = path.join(destination, path.basename(realSource));
+	if (fs.existsSync(linkedFolder) || isSymlink(linkedFolder)) {
 		new Notice(
-			`Something named “${path.basename(linkPath)}” is already there.`,
+			`Something named “${path.basename(linkedFolder)}” is already there.`,
 		);
 		return;
 	}
 
 	try {
-		fs.symlinkSync(realSource, linkPath, 'dir');
+		fs.symlinkSync(realSource, linkedFolder, 'dir');
 	} catch (error) {
 		new Notice(`Couldn’t create the link: ${String(error)}`);
 		return;
 	}
 	new Notice(
-		`Linked ${path.relative(vaultPath, linkPath)} → ${realSource}. Models can use it from the next message.`,
+		`Linked ${path.relative(vaultFolder, linkedFolder)} → ${realSource}. Models can use it from the next message.`,
 	);
 }
 
