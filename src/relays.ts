@@ -2,46 +2,61 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { getRootConfigPaths, RELAY_FILENAME } from './paths';
 
-export function getCoreRoot(dir: string): string | null {
+/**
+ * Climbs from a folder until one holds Baton-Config/CORE.md.
+ * @param folder - starting folder (usually the vault)
+ * @returns the core root (the folder that contains Baton-Config/), or null if none is found.
+ */
+export function getCoreRoot(folder: string): string | null {
 	while (true) {
-		const coreFile = getRootConfigPaths(dir).coreFile;
+		const coreFile = getRootConfigPaths(folder).coreFile;
 		if (fs.existsSync(coreFile)) {
-			return dir;
+			return folder;
 		}
-		dir = path.dirname(dir);
-		if (path.dirname(dir) === dir) {
+		folder = path.dirname(folder);
+		if (path.dirname(folder) === folder) {
 			return null;
 		}
 	}
 }
 
-export function getRelayFiles(dir: string): string[] {
-	const paths: string[] = [];
-	const root = resolveRoot(dir);
+/**
+ * Collects every RELAY.md from a folder up to the core root, plus CORE.md at the root.
+ * @param folder - starting folder
+ * @returns RELAY.md and CORE.md files, seniority-first (CORE.md first, deepest RELAY.md last).
+ */
+export function getRelayFiles(folder: string): string[] {
+	const files: string[] = [];
+	const root = resolveRoot(folder);
 	while (true) {
-		const relayFile = path.join(dir, RELAY_FILENAME);
-		fs.existsSync(relayFile) && paths.push(relayFile);
-		if (dir === root || path.dirname(dir) === dir) {
-			const coreFile = getRootConfigPaths(dir).coreFile;
-			fs.existsSync(coreFile) && paths.push(coreFile);
-			return paths.reverse();
+		const relayFile = path.join(folder, RELAY_FILENAME);
+		fs.existsSync(relayFile) && files.push(relayFile);
+		if (folder === root || path.dirname(folder) === folder) {
+			const coreFile = getRootConfigPaths(folder).coreFile;
+			fs.existsSync(coreFile) && files.push(coreFile);
+			return files.reverse();
 		}
-		dir = path.dirname(dir);
+		folder = path.dirname(folder);
 	}
 }
 
 /**
- * Takes RELAY.md files and returns the instructions of each one.
- * @param paths - list of seniority-first RELAY.md instances
- * @returns - a string of all text instructions from different paths.
+ * Reads relay files and joins their text, each under a "# From: <file>" header.
+ * @param files - seniority-first RELAY.md / CORE.md files
+ * @returns the combined instructions, or undefined if there are no files.
  */
-export function buildRelays(paths: string[]): string | undefined {
-	if (paths.length === 0) return undefined;
-	return paths
-		.map((p) => `# From: ${p}\n${fs.readFileSync(p, 'utf-8')}`)
+export function buildRelays(files: string[]): string | undefined {
+	if (files.length === 0) return undefined;
+	return files
+		.map((file) => `# From: ${file}\n${fs.readFileSync(file, 'utf-8')}`)
 		.join(`\n\n`);
 }
 
-export function resolveRoot(dir: string): string {
-	return getCoreRoot(dir) ?? dir;
+/**
+ * The core root if one exists; otherwise the folder itself (vault-only mode).
+ * @param folder - starting folder
+ * @returns the folder Baton treats as root.
+ */
+export function resolveRoot(folder: string): string {
+	return getCoreRoot(folder) ?? folder;
 }

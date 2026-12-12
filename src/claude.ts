@@ -56,7 +56,7 @@ export async function askClaude(
 			'--safe-mode',
 			'--add-dir',
 			resolveRoot(vaultFolder),
-			...linkedFolders.flatMap((dir) => ['--add-dir', dir]),
+			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
 			'--allowed-tools',
 			...ALLOWED_TOOLS,
 		];

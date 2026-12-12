@@ -50,7 +50,7 @@ export async function askGemini(
 			'json',
 			'--add-dir',
 			resolveRoot(vaultFolder),
-			...linkedFolders.flatMap((dir) => ['--add-dir', dir]),
+			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
 		];
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
