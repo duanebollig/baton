@@ -1,8 +1,6 @@
 import * as path from 'path';
 import * as fs from 'fs';
-
-const BRAIN_MD_FILENAME = 'BRAIN.md';
-const INSTRUCTIONS_FILENAME = 'INSTRUCTIONS.md';
+import { configPaths, INSTRUCTIONS_FILENAME } from './paths';
 
 /**
  * Finds the root of the brain from any directory.
@@ -11,7 +9,8 @@ const INSTRUCTIONS_FILENAME = 'INSTRUCTIONS.md';
  */
 export function getBrainRoot(dir: string): string | null {
 	while (true) {
-		if (fs.existsSync(path.join(dir, BRAIN_MD_FILENAME))) {
+		const brainFile = configPaths(dir).brainFile;
+		if (fs.existsSync(brainFile)) {
 			return dir;
 		}
 		dir = path.dirname(dir);
@@ -30,10 +29,10 @@ export function getInstructionPaths(dir: string): string[] {
 	const paths: string[] = [];
 	const root = resolveRoot(dir);
 	while (true) {
-		const possibleInstruction = path.join(dir, INSTRUCTIONS_FILENAME);
-		fs.existsSync(possibleInstruction) && paths.push(possibleInstruction);
+		const possibleInstructions = path.join(dir, INSTRUCTIONS_FILENAME);
+		fs.existsSync(possibleInstructions) && paths.push(possibleInstructions);
 		if (dir === root || path.dirname(dir) === dir) {
-			const possibleBrain = path.join(dir, BRAIN_MD_FILENAME);
+			const possibleBrain = configPaths(dir).brainFile;
 			fs.existsSync(possibleBrain) && paths.push(possibleBrain);
 			return paths.reverse();
 		}

@@ -4,13 +4,14 @@ import * as path from 'path';
 import { resolveRoot } from './instructions';
 import { getNowTimestamp } from './utils';
 import { PromptRecord } from './types';
+import { configPaths } from './paths';
 
 function getTranscriptLocation(vaultPath: string): {
 	folder: string;
 	tag: string;
 } {
 	const root = resolveRoot(vaultPath);
-	const folder = path.join(root, 'Transcripts');
+	const folder = configPaths(root).transcriptsFolder;
 	fs.mkdirSync(folder, { recursive: true });
 	const tag = path.relative(root, vaultPath).replaceAll(path.sep, '__');
 	return { folder, tag };

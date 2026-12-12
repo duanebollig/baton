@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import * as path from 'path';
+import { configPaths } from './paths';
 
 export interface MemoryEntry {
 	name: string;
@@ -8,7 +8,7 @@ export interface MemoryEntry {
 }
 
 export function loadMemory(root: string): string {
-	const memoryPath = path.join(root, 'memory.jsonl');
+	const memoryPath = configPaths(root).memoryFile;
 	const header = `Long term memory at ${memoryPath}`;
 	const emptyHeader = `${header} (empty).`;
 	if (!fs.existsSync(memoryPath)) return emptyHeader;
