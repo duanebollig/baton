@@ -1,12 +1,19 @@
 import * as fs from 'fs';
 import { getRootConfigPaths } from './paths';
 
+/** One line of .memory.jsonl. */
 export interface MemoryEntry {
 	name: string;
 	desc: string;
 	date: string;
 }
 
+/**
+ * Reads the long-term memory file, drops bad lines, keeps only the latest entry per name,
+ * and writes the cleaned list back to the file.
+ * @param root - the core root.
+ * @returns the memory block for the base prompt: a header with the file's path, then one JSON entry per line.
+ */
 export function loadMemory(root: string): string {
 	const memoryFile = getRootConfigPaths(root).memoryFile;
 	const header = `Long term memory at ${memoryFile}`;

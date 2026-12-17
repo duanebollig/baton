@@ -6,6 +6,13 @@ import { getNowTimestamp } from './utils';
 import { PromptRecord } from './types';
 import { getRootConfigPaths } from './paths';
 
+/**
+ * Finds the transcripts folder (creating it if missing) and the vault's tag.
+ * The tag is the vault's path relative to the root with / replaced by __,
+ * so transcripts from different vaults can share one folder.
+ * @param vaultFolder - the vault's folder on disk.
+ * @returns the transcripts folder and the vault's tag.
+ */
 function getTranscriptLocation(vaultFolder: string): {
 	folder: string;
 	tag: string;
@@ -17,6 +24,11 @@ function getTranscriptLocation(vaultFolder: string): {
 	return { folder, tag };
 }
 
+/**
+ * End of every transcript file name for a vault: _<tag>.jsonl.
+ * @param tag - the vault's tag.
+ * @returns the suffix.
+ */
 function transcriptSuffix(tag: string): string {
 	return `_${tag}.jsonl`;
 }
@@ -32,6 +44,11 @@ export function newTranscriptFile(vaultFolder: string): string {
 	return path.join(folder, `${date}_${time}${transcriptSuffix(tag)}`);
 }
 
+/**
+ * Shrinks a PromptRecord to what a model needs to read: model, status, prompt, response.
+ * @param record - a full turn record.
+ * @returns the turn without timestamp or session ID.
+ */
 export function toTurn(record: PromptRecord) {
 	return {
 		model: record.model,
@@ -41,6 +58,13 @@ export function toTurn(record: PromptRecord) {
 	};
 }
 
+/**
+ * Finds this vault's most recent transcript (other than the current one) and returns its last turns.
+ * @param vaultFolder - the vault's folder on disk.
+ * @param currentFile - this session's transcript, skipped.
+ * @param turns - how many turns to keep from the end.
+ * @returns a text block for the base prompt, or '' if there's no previous session.
+ */
 export function getPreviousSessionTail(
 	vaultFolder: string,
 	currentFile: string,

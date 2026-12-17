@@ -2,7 +2,13 @@ import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
 import { getCoreRoot } from './relays';
 import { BatonView, VIEW_ID } from './view';
 
+/** Plugin entry point: registers the icon, the chat view, and the Open chat command. */
 export default class BatonPlugin extends Plugin {
+	/**
+	 * Gets the vault's folder on disk and its core root.
+	 * Throws (and shows a Notice) if the vault isn't on the local filesystem.
+	 * @returns the vault folder, and the core root (null if there isn't one).
+	 */
 	getVaultAndCoreRoot(): { vaultFolder: string; coreRoot: string | null } {
 		const adapter = this.app.vault.adapter;
 		if (!(adapter instanceof FileSystemAdapter)) {
@@ -17,6 +23,7 @@ export default class BatonPlugin extends Plugin {
 			coreRoot: getCoreRoot(vaultFolder),
 		};
 	}
+	/** Runs when Obsidian loads the plugin. */
 	async onload() {
 		addIcon(
 			'baton',

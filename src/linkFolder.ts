@@ -25,6 +25,14 @@ function getDialog(): ElectronDialog | null {
 	return electron?.remote?.dialog ?? null;
 }
 
+/**
+ * Opens the system folder picker.
+ * @param dialog - Electron's dialog.
+ * @param title - window title.
+ * @param buttonLabel - text on the confirm button.
+ * @param defaultPath - folder the picker opens in.
+ * @returns the picked folder, or null if cancelled.
+ */
 async function pickFolder(
 	dialog: ElectronDialog,
 	title: string,

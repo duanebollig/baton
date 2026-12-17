@@ -14,6 +14,7 @@ import { getLinkedFolders } from './links';
 
 const NUM_PREVIOUS_TURNS = 10;
 
+/** One conversation: the turns from both models, each model's CLI session ID, and the transcript file. */
 export class Session {
 	private records: PromptRecord[] = [];
 	private sessionIds: Partial<Record<ModelName, string>> = {};
@@ -23,6 +24,11 @@ export class Session {
 	private readonly root: string;
 	private readonly obsidianConfigFolder: string;
 
+	/**
+	 * Starts a session for a vault.
+	 * @param vaultFolder - the vault's folder on disk.
+	 * @param obsidianConfigFolder - name of Obsidian's config folder, skipped when looking for linked folders.
+	 */
 	constructor(vaultFolder: string, obsidianConfigFolder: string) {
 		this.vaultFolder = vaultFolder;
 		this.transcriptFile = newTranscriptFile(vaultFolder);
@@ -30,6 +36,15 @@ export class Session {
 		this.obsidianConfigFolder = obsidianConfigFolder;
 	}
 
+	/**
+	 * Sends a prompt to one model with whatever context it hasn't seen yet,
+	 * then saves the turn in the session and appends it to the transcript.
+	 * @param model - which model answers.
+	 * @param prompt - what the user typed.
+	 * @param modelId - version flag (e.g. opus); the CLI's default if empty.
+	 * @param effort - effort flag; the CLI's default if empty.
+	 * @returns the turn's record (status CANCELLED if the user stopped it).
+	 */
 	public async ask(
 		model: ModelName,
 		prompt: string,
@@ -79,10 +94,18 @@ export class Session {
 		return response;
 	}
 
+	/** Stops the running CLI call, if there is one. */
 	public cancelPrompt(): void {
 		this.abortController?.abort();
 	}
 
+	/**
+	 * Builds what actually gets sent to a model: the base block (only on its first turn),
+	 * the turns it missed from the other model, then the user's prompt.
+	 * @param model - the model about to answer.
+	 * @param prompt - what the user typed.
+	 * @returns the full text to send.
+	 */
 	private buildPromptFor(model: ModelName, prompt: string): string {
 		const promptBlocks = [];
 		const base = !this.sessionIds[model] ? this.buildBase() : '';
@@ -100,6 +123,11 @@ export class Session {
 		return promptBlocks.join('\n');
 	}
 
+	/**
+	 * Collects the turns the other model answered since this model last spoke (the handoff).
+	 * @param model - the model about to answer.
+	 * @returns those turns as a text block, oldest first, or undefined if there are none.
+	 */
 	private getMissingTurns(model: ModelName): string | undefined {
 		const missingRecords: PromptRecord[] = [];
 		for (let i = this.records.length - 1; i >= 0; i--) {
@@ -111,10 +139,12 @@ export class Session {
 		return `Earlier turns of this conversation, answered by another model. You haven't seen them yet. Oldest first: ${JSON.stringify(missingTurns)}`;
 	}
 
+	/** Every instruction file for this vault, joined (see getRelayFiles). */
 	private loadRelays(): string | undefined {
 		return buildRelays(getRelayFiles(this.vaultFolder));
 	}
 
+	/** Context a model gets on its first turn: the root, instructions, memory, and the previous session's last turns. */
 	private buildBase(): string {
 		return [
 			`Core root: ${this.root}`,

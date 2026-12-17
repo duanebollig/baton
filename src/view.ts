@@ -88,6 +88,7 @@ interface WhoLine {
 	meta?: string[];
 }
 
+/** Draws an author line into parent and returns it. */
 function renderWho(parent: HTMLElement, who: WhoLine): HTMLElement {
 	const el = parent.createDiv({ cls: 'baton-who' });
 	if (who.model) el.createSpan({ cls: `baton-dot baton-dot-${who.model}` });
@@ -154,6 +155,7 @@ class ConfirmNewSessionModal extends Modal {
 	}
 }
 
+/** The chat panel in the right sidebar. */
 export class BatonView extends ItemView {
 	private session: Session;
 	private turns = 0;
@@ -190,22 +192,27 @@ export class BatonView extends ItemView {
 		this.session = this.newSession();
 	}
 
+	/** A fresh Session for this vault. */
 	private newSession(): Session {
 		return new Session(this.vaultFolder, this.app.vault.configDir);
 	}
 
+	/** Obsidian's ID for this view type. */
 	getViewType(): string {
 		return VIEW_ID;
 	}
 
+	/** Title shown on the view's tab. */
 	getDisplayText(): string {
 		return 'Baton';
 	}
 
+	/** Icon shown on the view's tab (the Baton glyph). */
 	getIcon(): string {
 		return 'baton';
 	}
 
+	/** Builds the panel (messages, input, pickers, buttons) and raises the window's minimum width. */
 	protected async onOpen(): Promise<void> {
 		// Stop the window from shrinking below what Baton needs (chat-only mode included).
 		const win = getElectronWindow();
@@ -318,6 +325,7 @@ export class BatonView extends ItemView {
 		fitSelect(this.variant.selectEl);
 	}
 
+	/** Restores the window's original minimum size. */
 	protected async onClose(): Promise<void> {
 		const win = getElectronWindow();
 		if (win && this.originalMinSize) {
@@ -325,6 +333,7 @@ export class BatonView extends ItemView {
 		}
 	}
 
+	/** Colors the picker's dot and the panel's accent for the selected model. */
 	private updateModelDot(): void {
 		const model = this.model.getValue() as ModelName;
 		this.modelDot.className = `baton-dot baton-dot-${model}`;
@@ -355,6 +364,7 @@ export class BatonView extends ItemView {
 		this.session.cancelPrompt();
 	}
 
+	/** Sends the input to the selected model and renders the reply, error, or cancel. */
 	private async send(): Promise<void> {
 		const prompt = this.input.getValue().trim();
 		if (!prompt || this.busy) return;
@@ -429,6 +439,7 @@ export class BatonView extends ItemView {
 		this.input.inputEl.focus();
 	}
 
+	/** Renders the user's message. */
 	private addUser(turn: HTMLElement, text: string): void {
 		const el = turn.createDiv({ cls: 'baton-user' });
 		renderWho(el, { label: 'You' });
@@ -481,10 +492,12 @@ export class BatonView extends ItemView {
 		};
 	}
 
+	/** Scrolls the messages to the newest one. */
 	private scrollToEnd(): void {
 		this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
 	}
 
+	/** New session button: asks to confirm, unless nothing has been said yet. */
 	private startNewSession(): void {
 		if (this.busy) return;
 		if (this.turns === 0) {
@@ -494,6 +507,7 @@ export class BatonView extends ItemView {
 		new ConfirmNewSessionModal(this.app, () => this.resetSession()).open();
 	}
 
+	/** Swaps in a new Session and clears the panel. */
 	private resetSession(): void {
 		this.session = this.newSession();
 		new Notice('New session started.');
@@ -503,6 +517,7 @@ export class BatonView extends ItemView {
 		this.input.inputEl.focus();
 	}
 
+	/** Locks the controls while a turn runs and unlocks them after. */
 	private setBusy(busy: boolean): void {
 		this.busy = busy;
 		this.cancelled = false;

@@ -1,7 +1,13 @@
 import { ModelOutput, CliExecError } from './types';
 
+/** How long a CLI call may run before it's killed (5 minutes). */
 export const CLI_TIMEOUT_MS = 300_000;
 
+/**
+ * Wraps an error message as a ModelOutput with status ERROR.
+ * @param message - what went wrong.
+ * @returns the error output.
+ */
 export function createErrorOutput(message: string): ModelOutput {
 	return {
 		response: message,
@@ -9,6 +15,13 @@ export function createErrorOutput(message: string): ModelOutput {
 	};
 }
 
+/**
+ * Turns a failed CLI call into a ModelOutput. If the CLI still printed JSON, that's parsed with the
+ * adapter's own converter; otherwise the message comes from stderr, a timeout, or the exit code.
+ * @param err - the error thrown by execFile.
+ * @param parseStdout - the adapter's toModelOutput.
+ * @returns the model's output.
+ */
 export function extractCliError(
 	err: unknown,
 	parseStdout: (raw: unknown) => ModelOutput,
@@ -28,6 +41,10 @@ export function extractCliError(
 	return createErrorOutput(fallbackMessage);
 }
 
+/**
+ * Current local date and time for transcript file names.
+ * @returns date as YYYY-MM-DD and time as HHMMSS.
+ */
 export function getNowTimestamp(): { date: string; time: string } {
 	const now = new Date();
 	const pad = (n: number) => String(n).padStart(2, '0');

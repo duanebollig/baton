@@ -7,7 +7,7 @@ import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
 
-const CLAUDE = path.join(os.homedir(), '.local', 'bin', 'claude');
+const CLAUDE_CLI_PATH = path.join(os.homedir(), '.local', 'bin', 'claude');
 const ALLOWED_TOOLS = [
 	'WebSearch',
 	'WebFetch',
@@ -22,6 +22,11 @@ interface RawClaudeOutput {
 	session_id: string;
 }
 
+/**
+ * Takes raw Claude output and parses it into a ModelOutput object.
+ * @param raw - Claude CLI output.
+ * @returns - ModelOutput object.
+ */
 function toModelOutput(raw: unknown): ModelOutput {
 	const data = raw as RawClaudeOutput;
 	const isOk = !data.is_error;
@@ -34,6 +39,18 @@ function toModelOutput(raw: unknown): ModelOutput {
 
 const execFileAsync = promisify(execFile);
 
+/**
+ * Builds CLI prompt for Claude.
+ * @param prompt - user prompt (not used for the actual prompt, saved for PromptRecord).
+ * @param toSend - prompt built by session, used as actual prompt.
+ * @param vaultFolder - path to vault.
+ * @param linkedFolders - folders that Claude has permission to modify.
+ * @param sessionId - Claude session id.
+ * @param signal - current state of response (used when aborting an answer).
+ * @param modelId - model being used.
+ * @param effort - model's effort.
+ * @returns - Promise of a PromptRecord.
+ */
 export async function askClaude(
 	prompt: string,
 	toSend: string,
@@ -63,7 +80,7 @@ export async function askClaude(
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--resume', sessionId);
-		const { stdout } = await execFileAsync(CLAUDE, execList, {
+		const { stdout } = await execFileAsync(CLAUDE_CLI_PATH, execList, {
 			cwd: vaultFolder,
 			signal,
 			timeout: CLI_TIMEOUT_MS,

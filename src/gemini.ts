@@ -8,7 +8,7 @@ import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
 
-const AGY = path.join(os.homedir(), '.local', 'bin', 'agy');
+const AGY_CLI_PATH = path.join(os.homedir(), '.local', 'bin', 'agy');
 const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
 
 interface RawAgyOutput {
@@ -18,6 +18,11 @@ interface RawAgyOutput {
 	conversation_id: string;
 }
 
+/**
+ * Takes raw Gemini output and parses it into a ModelOutput object.
+ * @param raw - Gemini CLI output.
+ * @returns - ModelOutput object.
+ */
 function toModelOutput(raw: unknown): ModelOutput {
 	const data = raw as RawAgyOutput;
 	return {
@@ -30,6 +35,18 @@ function toModelOutput(raw: unknown): ModelOutput {
 
 const execFileAsync = promisify(execFile);
 
+/**
+ * Builds CLI prompt for AGY.
+ * @param prompt - user prompt (not used for the actual prompt, saved for PromptRecord).
+ * @param toSend - prompt built by session, used as actual prompt.
+ * @param vaultFolder - path to vault.
+ * @param linkedFolders - folders that AGY has permission to modify.
+ * @param sessionId - AGY session id.
+ * @param signal - current state of response (used when aborting an answer).
+ * @param modelId - model being used.
+ * @param effort - model's effort.
+ * @returns - Promise of a PromptRecord.
+ */
 export async function askGemini(
 	prompt: string,
 	toSend: string,
@@ -55,7 +72,7 @@ export async function askGemini(
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
-		const { stdout } = await execFileAsync(AGY, execList, {
+		const { stdout } = await execFileAsync(AGY_CLI_PATH, execList, {
 			cwd: BATON_TMP_FOLDER,
 			signal,
 			timeout: CLI_TIMEOUT_MS,
