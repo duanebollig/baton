@@ -1,0 +1,29 @@
+import * as path from 'path';
+
+/** Paths of the files and folders inside _Baton-Config/. */
+interface ConfigPaths {
+	coreFile: string;
+	memoryFile: string;
+	// connectorsFile: string;
+	// skillsFolder: string;
+	transcriptsFolder: string;
+	// guideFile: string;
+}
+
+export class ConfigFolder {
+	static readonly NAME = '_Baton-Config';
+	public readonly paths: ConfigPaths;
+
+	constructor(root: string) {
+		this.paths = this.getRootConfigPaths(root);
+	}
+
+	private getRootConfigPaths(root: string): ConfigPaths {
+		const folder = path.join(root, ConfigFolder.NAME);
+		return {
+			coreFile: path.join(folder, 'CORE.md'),
+			memoryFile: path.join(folder, '.memory.jsonl'),
+			transcriptsFolder: path.join(folder, '.Transcripts'),
+		};
+	}
+}

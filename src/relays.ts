@@ -1,6 +1,9 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { getRootConfigPaths, RELAY_FILENAME } from './paths';
+import { ConfigFolder } from './configFolder';
+
+/** Name of the instruction file any vault folder can have. */
+const RELAY_FILENAME = 'RELAY.md';
 
 /**
  * Climbs up from a folder until it finds one that holds _Baton-Config/CORE.md.
@@ -9,7 +12,7 @@ import { getRootConfigPaths, RELAY_FILENAME } from './paths';
  */
 export function getCoreRoot(folder: string): string | null {
 	while (true) {
-		const coreFile = getRootConfigPaths(folder).coreFile;
+		const coreFile = new ConfigFolder(folder).paths.coreFile;
 		if (fs.existsSync(coreFile)) {
 			return folder;
 		}
@@ -29,11 +32,12 @@ export function getCoreRoot(folder: string): string | null {
 export function getRelayFiles(folder: string): string[] {
 	const files: string[] = [];
 	const root = resolveRoot(folder);
+	const config = new ConfigFolder(root);
 	while (true) {
 		const relayFile = path.join(folder, RELAY_FILENAME);
 		fs.existsSync(relayFile) && files.push(relayFile);
 		if (folder === root || path.dirname(folder) === folder) {
-			const coreFile = getRootConfigPaths(folder).coreFile;
+			const coreFile = config.paths.coreFile;
 			fs.existsSync(coreFile) && files.push(coreFile);
 			return files.reverse();
 		}

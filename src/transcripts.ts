@@ -4,7 +4,7 @@ import * as path from 'path';
 import { resolveRoot } from './relays';
 import { getNowTimestamp } from './utils';
 import { PromptRecord } from './types';
-import { getRootConfigPaths } from './paths';
+import { ConfigFolder } from './configFolder';
 
 /**
  * Finds the transcripts folder (creating it if missing) and the vault's tag.
@@ -18,7 +18,7 @@ function getTranscriptLocation(vaultFolder: string): {
 	tag: string;
 } {
 	const root = resolveRoot(vaultFolder);
-	const folder = getRootConfigPaths(root).transcriptsFolder;
+	const folder = new ConfigFolder(root).paths.transcriptsFolder;
 	fs.mkdirSync(folder, { recursive: true });
 	const tag = path.relative(root, vaultFolder).replaceAll(path.sep, '__');
 	return { folder, tag };

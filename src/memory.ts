@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { getRootConfigPaths } from './paths';
+import { ConfigFolder } from './configFolder';
 
 /** One line of .memory.jsonl. */
 export interface MemoryEntry {
@@ -15,7 +15,7 @@ export interface MemoryEntry {
  * @returns the memory block for the base prompt: a header with the file's path, then one JSON entry per line.
  */
 export function loadMemory(root: string): string {
-	const memoryFile = getRootConfigPaths(root).memoryFile;
+	const memoryFile = new ConfigFolder(root).paths.memoryFile;
 	const header = `Long term memory at ${memoryFile}`;
 	const emptyHeader = `${header} (empty).`;
 	if (!fs.existsSync(memoryFile)) return emptyHeader;
