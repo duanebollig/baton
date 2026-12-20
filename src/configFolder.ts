@@ -5,7 +5,7 @@ interface ConfigPaths {
 	coreFile: string;
 	memoryFile: string;
 	// connectorsFile: string;
-	// skillsFolder: string;
+	skillsFolder: string;
 	transcriptsFolder: string;
 	// guideFile: string;
 }
@@ -24,6 +24,7 @@ export class ConfigFolder {
 			coreFile: path.join(folder, 'CORE.md'),
 			memoryFile: path.join(folder, '.memory.jsonl'),
 			transcriptsFolder: path.join(folder, '.Transcripts'),
+			skillsFolder: path.join(folder, 'Skills'),
 		};
 	}
 }
