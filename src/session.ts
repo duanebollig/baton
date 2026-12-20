@@ -11,6 +11,7 @@ import {
 } from './transcripts';
 import { loadMemory } from './memory';
 import { getLinkedFolders } from './links';
+import { loadSkills } from './skills';
 
 const NUM_PREVIOUS_TURNS = 10;
 
@@ -150,6 +151,7 @@ export class Session {
 			`Core root: ${this.root}`,
 			this.loadRelays(),
 			loadMemory(this.root),
+			loadSkills(this.root),
 			getPreviousSessionTail(
 				this.vaultFolder,
 				this.transcriptFile,
