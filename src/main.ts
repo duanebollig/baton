@@ -1,5 +1,6 @@
 import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
 import { getCoreRoot } from './relays';
+import { writeBuiltinSkills } from './skills';
 import { BatonView, VIEW_ID } from './view';
 
 /** Plugin entry point: registers the icon, the chat view, and the Open chat command. */
@@ -33,6 +34,8 @@ export default class BatonPlugin extends Plugin {
 			const { vaultFolder, coreRoot } = this.getVaultAndCoreRoot();
 			if (coreRoot === null) {
 				new Notice('No core root found, using vault only.');
+			} else {
+				writeBuiltinSkills(coreRoot);
 			}
 			return new BatonView(leaf, vaultFolder);
 		});

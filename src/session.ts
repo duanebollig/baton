@@ -11,7 +11,7 @@ import {
 } from './transcripts';
 import { loadMemory } from './memory';
 import { getLinkedFolders } from './links';
-import { loadSkills } from './skills';
+import { expandSkill, loadSkills } from './skills';
 
 const NUM_PREVIOUS_TURNS = 10;
 
@@ -102,7 +102,7 @@ export class Session {
 
 	/**
 	 * Builds what actually gets sent to a model: the base block (only on its first turn),
-	 * the turns it missed from the other model, then the user's prompt.
+	 * the turns it missed from the other model, then the user's prompt (with `/name` expanded into the skill).
 	 * @param model - the model about to answer.
 	 * @param prompt - what the user typed.
 	 * @returns the full text to send.
@@ -115,10 +115,11 @@ export class Session {
 		const missingTurns = this.getMissingTurns(model);
 		missingTurns && promptBlocks.push(missingTurns);
 
+		const expanded = expandSkill(this.root, prompt);
 		const userPrompt =
 			promptBlocks.length > 0
-				? `Answer the following prompt: ${prompt}`
-				: prompt;
+				? `Answer the following prompt: ${expanded}`
+				: expanded;
 		promptBlocks.push(userPrompt);
 
 		return promptBlocks.join('\n');
