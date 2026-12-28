@@ -16,6 +16,19 @@ const ALLOWED_TOOLS = [
 	'Bash(make *)',
 ];
 
+/**
+ * Keeps the user's own Claude Code setup (CLAUDE.md, memory, settings, skills, MCP servers) out of Baton.
+ * Used instead of --safe-mode, which also blocks --mcp-config.
+ */
+const CLEAN_START_FLAGS = [
+	'--setting-sources',
+	'',
+	'--strict-mcp-config',
+	'--disable-slash-commands',
+	'--settings',
+	'{"autoMemoryEnabled":false}',
+];
+
 interface RawClaudeOutput {
 	result: string;
 	is_error: boolean;
@@ -70,7 +83,7 @@ export async function askClaude(
 			'json',
 			'--permission-mode',
 			'acceptEdits',
-			'--safe-mode',
+			...CLEAN_START_FLAGS,
 			'--add-dir',
 			resolveRoot(vaultFolder),
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
