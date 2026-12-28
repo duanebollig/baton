@@ -3,7 +3,7 @@
 	"name": "Baton",
 	"version": "1.0.1",
 	"minAppVersion": "1.7.2",
-	"description": "Chat with Claude and Gemini about your notes, and switch between them mid-conversation without losing context.",
+	"description": "Put different AI agents in the same conversation with no context loss. Embeds Claude Code / Gemini into your vault, so you can switch between any model whenever you want.",
 	"author": "Duane Bollig",
 	"isDesktopOnly": true
 }
