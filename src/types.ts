@@ -18,6 +18,7 @@ export interface PromptRecord {
 
 /** Fields Node attaches to an error from execFile. */
 export interface CliExecError {
+	message?: string;
 	stdout?: string;
 	stderr?: string;
 	code?: number | string;

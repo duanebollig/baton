@@ -1,15 +1,13 @@
 import { execFile } from 'child_process';
-import * as os from 'os';
-import * as path from 'path';
 import { promisify } from 'util';
 
+import { findCli } from './cliPaths';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
 
-const CLAUDE_CLI_PATH = path.join(os.homedir(), '.local', 'bin', 'claude');
 const ALLOWED_TOOLS = [
 	'WebSearch',
 	'WebFetch',
@@ -104,7 +102,9 @@ export async function askClaude(
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--resume', sessionId);
-		const { stdout } = await execFileAsync(CLAUDE_CLI_PATH, execList, {
+		const cli = await findCli('claude');
+		const { stdout } = await execFileAsync(cli.path, execList, {
+			env: cli.env,
 			cwd: vaultFolder,
 			signal,
 			timeout: CLI_TIMEOUT_MS,

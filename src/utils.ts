@@ -17,7 +17,7 @@ export function createErrorOutput(message: string): ModelOutput {
 
 /**
  * Turns a failed CLI call into a ModelOutput. If the CLI still printed JSON, that's parsed with the
- * adapter's own converter; otherwise the message comes from stderr, a timeout, or the exit code.
+ * adapter's own converter; otherwise the message comes from stderr, a timeout, the error itself (the CLI never ran), or the exit code.
  * @param err - the error thrown by execFile.
  * @param parseStdout - the adapter's toModelOutput.
  * @returns the model's output.
@@ -37,6 +37,7 @@ export function extractCliError(
 	const fallbackMessage =
 		execError.stderr?.trim() ||
 		(execError.killed && 'CLI killed, likely timeout') ||
+		(execError.code === undefined && execError.message) ||
 		`CLI exited with code ${execError.code ?? 'unknown'}`;
 	return createErrorOutput(fallbackMessage);
 }

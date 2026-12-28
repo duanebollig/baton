@@ -4,13 +4,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 
+import { findCli } from './cliPaths';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
 
-const AGY_CLI_PATH = path.join(os.homedir(), '.local', 'bin', 'agy');
 const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
 /** Where AGY looks for connectors in its cwd. It has no flag for them. */
 const AGY_CONNECTORS_FILE = path.join(
@@ -116,7 +116,9 @@ export async function askGemini(
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
-		const { stdout } = await execFileAsync(AGY_CLI_PATH, execList, {
+		const cli = await findCli('gemini');
+		const { stdout } = await execFileAsync(cli.path, execList, {
+			env: cli.env,
 			cwd: BATON_TMP_FOLDER,
 			signal,
 			timeout: CLI_TIMEOUT_MS,
