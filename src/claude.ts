@@ -1,11 +1,12 @@
 import { execFile } from 'child_process';
+import * as os from 'os';
 import { promisify } from 'util';
 
 import { findCli } from './cliPaths';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
-import { ModelOutput, PromptRecord } from './types';
-import { CLI_TIMEOUT_MS, extractCliError } from './utils';
+import { ModelOption, ModelOutput, PromptRecord } from './types';
+import { CLI_TIMEOUT_MS, extractCliError, LIST_TIMEOUT_MS } from './utils';
 import { resolveRoot } from './relays';
 
 /** Always allowed. */
@@ -59,6 +60,79 @@ function toModelOutput(raw: unknown): ModelOutput {
 }
 
 const execFileAsync = promisify(execFile);
+
+/** One model in Claude's reply to the initialize request. */
+interface RawClaudeModel {
+	value: string;
+	displayName: string;
+	resolvedModel?: string;
+	supportedEffortLevels?: string[];
+	/** True for older versions. */
+	overflow?: boolean;
+}
+
+interface RawClaudeInit {
+	type: string;
+	response?: { response?: { models?: RawClaudeModel[] } };
+}
+
+/**
+ * Asks Claude's CLI which models it has. Only starts the CLI; no prompt is sent.
+ * Throws if the CLI is missing or its reply can't be read.
+ * @returns the current models (older versions are left out), with the CLI's default marked.
+ */
+export async function listClaudeModels(): Promise<ModelOption[]> {
+	const cli = await findCli('claude');
+	const run = execFileAsync(
+		cli.path,
+		[
+			'-p',
+			'--input-format',
+			'stream-json',
+			'--output-format',
+			'stream-json',
+			'--verbose',
+			...CLEAN_START_FLAGS,
+		],
+		{ cwd: os.tmpdir(), env: cli.env, timeout: LIST_TIMEOUT_MS },
+	);
+	run.child.stdin?.end(
+		JSON.stringify({
+			type: 'control_request',
+			request_id: 'models',
+			request: { subtype: 'initialize' },
+		}) + '\n',
+	);
+	const { stdout } = await run;
+	const raw =
+		stdout
+			.trim()
+			.split('\n')
+			.map((line) => JSON.parse(line) as RawClaudeInit)
+			.find((message) => message.type === 'control_response')?.response
+			?.response?.models ?? [];
+
+	const cliDefault = raw.find((m) => m.value === 'default');
+	const models: ModelOption[] = raw
+		.filter((m) => m !== cliDefault && !m.overflow)
+		.map((m) => ({
+			id: m.value,
+			label: m.displayName,
+			efforts: m.supportedEffortLevels ?? [],
+			isDefault:
+				cliDefault !== undefined &&
+				m.resolvedModel === cliDefault.resolvedModel,
+		}));
+	if (cliDefault && !models.some((m) => m.isDefault)) {
+		models.unshift({
+			id: '',
+			label: 'Default',
+			efforts: cliDefault.supportedEffortLevels ?? [],
+			isDefault: true,
+		});
+	}
+	return models;
+}
 
 /**
  * Builds CLI prompt for Claude.

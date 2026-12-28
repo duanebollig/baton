@@ -14,7 +14,7 @@ const BUILTIN_SKILLS: Record<string, string> = {
 };
 
 /** One skill in the index: its name (the filename without `.md`), its frontmatter description, and its file. */
-interface Skill {
+export interface Skill {
 	name: string;
 	description: string;
 	file: string;
@@ -131,6 +131,16 @@ export function stripFrontmatter(text: string): string {
  */
 function normalizeName(name: string): string {
 	return name.toLowerCase().replace(/[-_\s]/g, '');
+}
+
+/**
+ * Checks if a skill's name contains what the user has typed so far.
+ * @param name - the skill's name.
+ * @param typed - what comes after `/` (may be empty, which matches everything).
+ * @returns true if it matches.
+ */
+export function matchesName(name: string, typed: string): boolean {
+	return normalizeName(name).includes(normalizeName(typed));
 }
 
 /**

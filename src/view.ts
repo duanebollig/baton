@@ -11,6 +11,7 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import { listClaudeModels } from './claude';
 import { findCli } from './cliPaths';
 import {
 	addFilesToPrompt,
@@ -19,9 +20,13 @@ import {
 	isReadable,
 	saveDroppedFile,
 } from './droppedFiles';
+import { listGeminiModels } from './gemini';
 import { linkFolder } from './linkFolder';
+import { resolveRoot } from './relays';
 import { Session } from './session';
-import { ModelName } from './types';
+import { listSkills } from './skills';
+import { SlashMenu } from './slashMenu';
+import { ModelName, ModelOption } from './types';
 
 export const VIEW_ID = 'baton-view';
 
@@ -30,26 +35,34 @@ const MODEL_LABELS: Record<ModelName, string> = {
 	gemini: 'Gemini',
 };
 
-/** '' = no --model flag (the CLI's own default). */
-const DEFAULT_MODEL = '';
+/** Effort levels in order, with their labels. Each model says which ones it accepts. */
+const EFFORT_LABELS: Record<string, string> = {
+	low: 'Low',
+	medium: 'Medium',
+	high: 'High',
+	xhigh: 'XHigh',
+	max: 'Max',
+};
 
-const CLAUDE_MODELS: [string, string][] = [
-	[DEFAULT_MODEL, 'Default'],
-	['opus', 'Opus'],
-	['sonnet', 'Sonnet'],
-	['haiku', 'Haiku'],
-	['fable', 'Fable'],
-];
-
-/** Effort levels; '' = no --effort flag (the CLI's default). Both CLIs accept the rest. */
-const EFFORTS: [string, string][] = [
-	['', 'Effort'],
-	['low', 'Low'],
-	['medium', 'Medium'],
-	['high', 'High'],
-	['xhigh', 'XHigh'],
-	['max', 'Max'],
-];
+/** Shown until a CLI has listed its own models, or if it can't. */
+const FALLBACK_MODELS: Record<ModelName, ModelOption[]> = {
+	claude: [
+		{
+			id: '',
+			label: 'Default',
+			efforts: Object.keys(EFFORT_LABELS),
+			isDefault: true,
+		},
+	],
+	gemini: [
+		{
+			id: '',
+			label: 'Default',
+			efforts: ['low', 'medium', 'high', 'xhigh'],
+			isDefault: true,
+		},
+	],
+};
 
 /** Narrowest the window may get while Baton is open: ribbon + Baton's 360 px sidebar + borders. */
 const MIN_WINDOW_WIDTH = 420;
@@ -175,18 +188,16 @@ export class BatonView extends ItemView {
 	private droppedEl!: HTMLDivElement;
 	private model!: DropdownComponent;
 	private variant!: DropdownComponent;
-	/** Gemini's "versions" are effort levels and conflict with --effort, so it only gets Default. */
-	private variants: Record<ModelName, [string, string][]> = {
-		claude: CLAUDE_MODELS,
-		gemini: [[DEFAULT_MODEL, 'Default']],
+	/** The models each provider offers. */
+	private variants: Record<ModelName, ModelOption[]> = {
+		...FALLBACK_MODELS,
 	};
 	private variantPicker!: HTMLDivElement;
 	private effort!: DropdownComponent;
-	/** Remembers the variant picked for each provider. */
-	private chosenVariant: Record<ModelName, string> = {
-		claude: DEFAULT_MODEL,
-		gemini: DEFAULT_MODEL,
-	};
+	private effortPicker!: HTMLDivElement;
+	private slashMenu!: SlashMenu;
+	/** The model picked for each provider, once the user picks one. */
+	private chosenVariant: Partial<Record<ModelName, string>> = {};
 	private modelDot!: HTMLSpanElement;
 	private goButton!: ButtonComponent;
 	private escHint!: HTMLSpanElement;
@@ -242,15 +253,26 @@ export class BatonView extends ItemView {
 		this.messagesEl.setAttr('role', 'log');
 
 		const inputArea = this.contentEl.createDiv({ cls: 'baton-input' });
+		const slashArea = inputArea.createDiv({ cls: 'baton-slash-area' });
 		this.droppedEl = inputArea.createDiv({ cls: 'baton-files' });
 		this.renderDropped();
 		this.registerDrop();
 		this.input = new TextAreaComponent(inputArea).setPlaceholder(
-			'Ask something… Enter to send, Shift+Enter for a new line',
+			'Ask something… Type / for commands, Shift+Enter for a new line',
 		);
 		this.input.inputEl.addClass('baton-textarea');
 		this.input.inputEl.rows = 3;
+		this.slashMenu = new SlashMenu(slashArea, this.input.inputEl, () =>
+			listSkills(resolveRoot(this.vaultFolder)),
+		);
+		this.registerDomEvent(this.input.inputEl, 'input', () =>
+			this.slashMenu.update(),
+		);
+		this.registerDomEvent(this.input.inputEl, 'blur', () =>
+			this.slashMenu.close(),
+		);
 		this.registerDomEvent(this.input.inputEl, 'keydown', (e) => {
+			if (this.slashMenu.handleKey(e)) return;
 			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				void this.send();
@@ -280,17 +302,17 @@ export class BatonView extends ItemView {
 		this.variant = new DropdownComponent(this.variantPicker).onChange(
 			(id) => {
 				this.chosenVariant[this.model.getValue() as ModelName] = id;
+				this.fillEfforts();
 			},
 		);
 		this.variant.selectEl.addClass('baton-select');
 		this.variant.selectEl.setAttr('aria-label', 'Model version');
-		this.fillVariants();
 
-		const effortPicker = controls.createDiv({ cls: 'baton-picker' });
-		effortPicker.setAttr('title', 'Effort: how hard the model thinks');
-		this.effort = new DropdownComponent(effortPicker);
-		for (const [id, label] of EFFORTS) this.effort.addOption(id, label);
+		this.effortPicker = controls.createDiv({ cls: 'baton-picker' });
+		this.effortPicker.setAttr('title', 'Effort: how hard the model thinks');
+		this.effort = new DropdownComponent(this.effortPicker);
 		this.effort.selectEl.addClass('baton-select');
+		this.fillVariants();
 
 		for (const select of [
 			this.model.selectEl,
@@ -322,6 +344,8 @@ export class BatonView extends ItemView {
 			.setClass('baton-go')
 			.onClick(() => (this.busy ? this.cancel() : void this.send()));
 		this.renderGo();
+		void this.loadModels('claude', listClaudeModels);
+		void this.loadModels('gemini', listGeminiModels);
 	}
 
 	/** Lets files be dropped anywhere on the panel. Other drags (text, notes) keep their normal behavior. */
@@ -396,19 +420,54 @@ export class BatonView extends ItemView {
 		}
 	}
 
+	/** Replaces a provider's fallback list with the models its CLI reports. Keeps the fallback if that fails. */
+	private async loadModels(
+		provider: ModelName,
+		list: () => Promise<ModelOption[]>,
+	): Promise<void> {
+		try {
+			const models = await list();
+			if (models.length === 0) return;
+			this.variants[provider] = models;
+		} catch {
+			return; // Sending a message shows what's wrong with the CLI.
+		}
+		if (this.model.getValue() === provider) this.fillVariants();
+	}
+
+	/** The selected provider's model: the user's pick, or else the CLI's default (the first one if it doesn't say). */
+	private currentVariant(): ModelOption {
+		const provider = this.model.getValue() as ModelName;
+		const models = this.variants[provider];
+		return (
+			models.find((m) => m.id === this.chosenVariant[provider]) ??
+			models.find((m) => m.isDefault) ??
+			models[0]!
+		);
+	}
+
 	/** Rebuilds the version dropdown for the selected provider. */
 	private fillVariants(): void {
-		const model = this.model.getValue() as ModelName;
-		const select = this.variant.selectEl;
-		select.empty();
-		for (const [id, label] of this.variants[model]) {
-			this.variant.addOption(id, label);
-		}
-		this.variantPicker.toggle(this.variants[model].length > 1);
-		const chosen = this.chosenVariant[model];
-		const known = this.variants[model].some(([id]) => id === chosen);
-		this.variant.setValue(known ? chosen : DEFAULT_MODEL);
+		const models = this.variants[this.model.getValue() as ModelName];
+		this.variant.selectEl.empty();
+		for (const { id, label } of models) this.variant.addOption(id, label);
+		this.variant.setValue(this.currentVariant().id);
 		fitSelect(this.variant.selectEl);
+		this.fillEfforts();
+	}
+
+	/** Rebuilds the effort dropdown with what the selected model accepts. Keeps the current pick if it still fits. */
+	private fillEfforts(): void {
+		const { efforts } = this.currentVariant();
+		const picked = this.effort.getValue();
+		this.effort.selectEl.empty();
+		this.effort.addOption('', 'Effort');
+		for (const [id, label] of Object.entries(EFFORT_LABELS)) {
+			if (efforts.includes(id)) this.effort.addOption(id, label);
+		}
+		this.effort.setValue(efforts.includes(picked) ? picked : '');
+		this.effortPicker.toggle(efforts.length > 0);
+		fitSelect(this.effort.selectEl);
 	}
 
 	/** Restores the window's original minimum size. */
@@ -490,16 +549,15 @@ export class BatonView extends ItemView {
 		this.renderDropped();
 
 		const model = this.model.getValue() as ModelName;
-		const variantId = this.variant.getValue();
-		const variantLabel =
-			this.variants[model].find(([id]) => id === variantId)?.[1] ?? '';
+		const { id: variantId, label: variantLabel } = this.currentVariant();
 		const effort = this.effort.getValue();
 		const version = [
-			...(variantId === DEFAULT_MODEL ? [] : [variantLabel]),
+			...(variantId ? [variantLabel] : []),
 			...(effort ? [effort] : []),
 		];
 		this.setBusy(true);
 		this.input.setValue('');
+		this.slashMenu.close();
 
 		if (this.lastModel && this.lastModel !== model) {
 			this.addHandoff(this.lastModel, model);

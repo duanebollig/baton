@@ -3,6 +3,9 @@ import { ModelOutput, CliExecError } from './types';
 /** How long a CLI call may run before it's killed (5 minutes). */
 export const CLI_TIMEOUT_MS = 300_000;
 
+/** How long listing a CLI's models may take. */
+export const LIST_TIMEOUT_MS = 20_000;
+
 /**
  * Wraps an error message as a ModelOutput with status ERROR.
  * @param message - what went wrong.

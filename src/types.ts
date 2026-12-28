@@ -1,6 +1,18 @@
 /** Models Baton can run. */
 export type ModelName = 'claude' | 'gemini';
 
+/** One model a CLI offers. */
+export interface ModelOption {
+	/** Value for --model; empty = no flag (the CLI's own default). */
+	id: string;
+	/** Name with its version number, like "Opus 5.6". */
+	label: string;
+	/** Values --effort accepts for this model. */
+	efforts: string[];
+	/** The one the CLI uses when no model is given. */
+	isDefault?: boolean;
+}
+
 /** What every adapter returns, whichever CLI ran. */
 export interface ModelOutput {
 	response: string;

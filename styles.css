@@ -354,6 +354,53 @@
 	box-shadow: none;
 }
 
+/* Commands: opens over the messages, right above the input, when a message starts with / */
+.baton-slash-area {
+	position: relative;
+	margin-bottom: -6px; /* It's empty, so cancel the input area's gap */
+}
+
+.baton-slash {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	z-index: var(--layer-popover);
+	max-height: 260px;
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+}
+
+.baton-slash-item {
+	padding: 5px 8px;
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.baton-slash-item:hover,
+.baton-slash-item.is-selected {
+	background: var(--background-modifier-hover);
+}
+
+.baton-slash-name {
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.baton-slash-desc {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	line-height: 1.35;
+	font-size: 12px;
+	color: var(--text-muted);
+}
+
 /* Dropped files: name chips above the input, and above the message once sent */
 .baton-files {
 	display: flex;

@@ -7,8 +7,8 @@ import { promisify } from 'util';
 import { findCli } from './cliPaths';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
-import { ModelOutput, PromptRecord } from './types';
-import { CLI_TIMEOUT_MS, extractCliError } from './utils';
+import { ModelOption, ModelOutput, PromptRecord } from './types';
+import { CLI_TIMEOUT_MS, extractCliError, LIST_TIMEOUT_MS } from './utils';
 import { resolveRoot } from './relays';
 
 const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
@@ -72,6 +72,55 @@ function toAllowSettings(names: string[]): string {
 	return JSON.stringify({
 		permissions: { allow: names.map((name) => `mcp(${name}/*)`) },
 	});
+}
+
+/**
+ * Turns `agy models` output into one entry per model. AGY lists every model once per effort level:
+ * `gemini-4-hydrogen-high	Gemini Hydrogen (High)`. The version number is only in the ID.
+ * @param text - the command's output.
+ * @returns the models in AGY's order, without "Gemini" in the label since the picker already says it.
+ */
+export function parseGeminiModels(text: string): ModelOption[] {
+	const models = new Map<string, ModelOption>();
+	for (const line of text.split('\n')) {
+		const match = /^(\S+)-(low|medium|high|xhigh|max)\t(.+)$/.exec(
+			line.trim(),
+		);
+		if (!match) continue;
+		const [, id, effort, name] = match as unknown as string[];
+		let model = models.get(id!);
+		if (!model) {
+			const label = name!
+				.replace(/\s*\([^)]*\)$/, '')
+				.replace(/^Gemini\s+/, '');
+			const version = /^gemini-(\d[\d.]*)-/.exec(id!)?.[1];
+			model = {
+				id: id!,
+				label:
+					version && !label.includes(version)
+						? `${version} ${label}`
+						: label,
+				efforts: [],
+			};
+			models.set(id!, model);
+		}
+		model.efforts.push(effort!);
+	}
+	return [...models.values()];
+}
+
+/**
+ * Asks AGY which models it has. Throws if the CLI is missing or fails.
+ * @returns the models (AGY doesn't say which one is its default).
+ */
+export async function listGeminiModels(): Promise<ModelOption[]> {
+	const cli = await findCli('gemini');
+	const { stdout } = await execFileAsync(cli.path, ['models'], {
+		cwd: os.tmpdir(),
+		env: cli.env,
+		timeout: LIST_TIMEOUT_MS,
+	});
+	return parseGeminiModels(stdout);
 }
 
 /**
