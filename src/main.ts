@@ -4,6 +4,7 @@ import { setCustomCliPaths } from './cliPaths';
 import { initializeConfig } from './initialize';
 import { getCoreRoot } from './relays';
 import { BatonSettings, BatonSettingTab, DEFAULT_SETTINGS } from './settings';
+import { markSidebars, unmarkSidebars } from './sidebarClasses';
 import { writeBuiltinSkills } from './skills';
 import { BatonView, VIEW_ID } from './view';
 
@@ -73,6 +74,11 @@ export default class BatonPlugin extends Plugin {
 			}
 			return new BatonView(leaf, vaultFolder);
 		});
+		const { workspace } = this.app;
+		const mark = () => markSidebars(workspace, VIEW_ID);
+		workspace.onLayoutReady(mark);
+		this.registerEvent(workspace.on('layout-change', mark));
+		this.register(() => unmarkSidebars(workspace));
 		this.addCommand({
 			id: 'open-view',
 			name: 'Open chat',

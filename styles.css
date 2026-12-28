@@ -26,11 +26,15 @@
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	padding: 0 !important;
 	background: var(--baton-bg);
 	color: var(--text-normal);
 	font-size: calc(var(--font-text-size) - 2px);
 	line-height: 1.55;
+}
+
+/* Beats Obsidian's own padding for view content. */
+.workspace-leaf-content .view-content.baton-view {
+	padding: 0;
 }
 
 /* ---------- Message list ---------- */
@@ -590,38 +594,29 @@
 
 /* Keep the sidebar holding Baton wide enough for the widest picker labels in full
    (measured: 382 px for "Gemini · 4 Hydrogen · Medium", plus the leaf's own chrome).
-   MIN_WINDOW_WIDTH in view.ts has to go up with this. */
-.workspace-split.mod-right-split:not(.is-collapsed):has(
-		.workspace-leaf-content[data-type='baton-view']
-	),
-.workspace-split.mod-left-split:not(.is-collapsed):has(
-		.workspace-leaf-content[data-type='baton-view']
-	) {
+   MIN_WINDOW_WIDTH in view.ts has to go up with this.
+   sidebarClasses.ts adds baton-on-left and baton-on-right. */
+.workspace.is-right-sidedock-open.baton-on-right
+	> .workspace-split.mod-right-split,
+.workspace.is-left-sidedock-open.baton-on-left
+	> .workspace-split.mod-left-split {
 	min-width: 396px;
 }
 
 /* Narrow window → chat-only: the note area and left sidebar step aside and the
-   sidebar holding Baton fills the window, so the window can shrink to Baton's width. */
+   sidebar holding Baton fills the window, so the window can shrink to Baton's width.
+   Closing that sidebar brings the notes back. */
 @media (max-width: 640px) {
-	body:has(
-			.mod-right-split:not(.is-collapsed)
-				.workspace-leaf-content[data-type='baton-view']
-		)
-		.workspace-split.mod-root,
-	body:has(
-			.mod-right-split:not(.is-collapsed)
-				.workspace-leaf-content[data-type='baton-view']
-		)
-		.workspace-split.mod-left-split {
+	.workspace.is-right-sidedock-open.baton-on-right
+		> .workspace-split.mod-root,
+	.workspace.is-right-sidedock-open.baton-on-right
+		> .workspace-split.mod-left-split {
 		display: none;
 	}
 
-	body:has(
-			.mod-right-split:not(.is-collapsed)
-				.workspace-leaf-content[data-type='baton-view']
-		)
-		.workspace-split.mod-right-split {
-		flex: 1 1 auto;
-		width: auto !important;
+	/* A basis of 0 ignores the width Obsidian sets on the sidebar. */
+	.workspace.is-right-sidedock-open.baton-on-right
+		> .workspace-split.mod-right-split {
+		flex: 1 1 0;
 	}
 }
