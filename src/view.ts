@@ -11,6 +11,7 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import { findCli } from './cliPaths';
 import {
 	addFilesToPrompt,
 	DroppedFile,
@@ -439,6 +440,29 @@ export class BatonView extends ItemView {
 			btn.setText('Go');
 		}
 		this.goButton.setDisabled(this.cancelled);
+	}
+
+	/** Starts the setup interview, with the other model if the selected one isn't installed. */
+	async startSetup(): Promise<void> {
+		if (this.busy) {
+			new Notice('Type /setup when this answer is done.');
+			return;
+		}
+		const selected = this.model.getValue() as ModelName;
+		const other: ModelName = selected === 'claude' ? 'gemini' : 'claude';
+		const isInstalled = (model: ModelName) =>
+			findCli(model).then(
+				() => true,
+				() => false,
+			);
+		if (!(await isInstalled(selected)) && (await isInstalled(other))) {
+			this.model.setValue(other);
+			this.updateModelDot();
+			this.fillVariants();
+			fitSelect(this.model.selectEl);
+		}
+		this.input.setValue('/setup Get to know me');
+		await this.send();
 	}
 
 	/** Stop button / Esc while a turn is running: kills the CLI process. */

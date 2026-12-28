@@ -1,6 +1,7 @@
 import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
 import { setCommandsAllowed } from './claude';
 import { setCustomCliPaths } from './cliPaths';
+import { initializeConfig } from './initialize';
 import { getCoreRoot } from './relays';
 import { BatonSettings, BatonSettingTab, DEFAULT_SETTINGS } from './settings';
 import { writeBuiltinSkills } from './skills';
@@ -64,7 +65,9 @@ export default class BatonPlugin extends Plugin {
 		this.registerView(VIEW_ID, (leaf) => {
 			const { vaultFolder, coreRoot } = this.getVaultAndCoreRoot();
 			if (coreRoot === null) {
-				new Notice('No core root found, using vault only.');
+				new Notice(
+					'Baton isn’t set up in this vault yet. Run its initialize command from the command palette.',
+				);
 			} else {
 				writeBuiltinSkills(coreRoot);
 			}
@@ -73,17 +76,48 @@ export default class BatonPlugin extends Plugin {
 		this.addCommand({
 			id: 'open-view',
 			name: 'Open chat',
-			callback: async () => {
-				const { workspace } = this.app;
-				let leaf = workspace.getLeavesOfType(VIEW_ID)[0];
-				if (!leaf) {
-					const right = workspace.getRightLeaf(false);
-					if (!right) return;
-					await right.setViewState({ type: VIEW_ID, active: true });
-					leaf = right;
-				}
-				void workspace.revealLeaf(leaf);
-			},
+			callback: () => void this.openChat(),
 		});
+		this.addCommand({
+			id: 'initialize',
+			name: 'Initialize',
+			callback: () => void this.initialize(),
+		});
+	}
+
+	/**
+	 * Shows the chat in the right sidebar, opening it if needed.
+	 * @returns the chat view, or null if there's no sidebar to put it in.
+	 */
+	private async openChat(): Promise<BatonView | null> {
+		const { workspace } = this.app;
+		let leaf = workspace.getLeavesOfType(VIEW_ID)[0];
+		if (!leaf) {
+			const right = workspace.getRightLeaf(false);
+			if (!right) return null;
+			await right.setViewState({ type: VIEW_ID, active: true });
+			leaf = right;
+		}
+		await workspace.revealLeaf(leaf);
+		return leaf.view instanceof BatonView ? leaf.view : null;
+	}
+
+	/** Creates _Baton-Config/ in this vault, then has a model ask the setup questions in the chat. */
+	private async initialize(): Promise<void> {
+		const { vaultFolder, coreRoot } = this.getVaultAndCoreRoot();
+		if (coreRoot !== null) {
+			new Notice(
+				`Baton is already set up in ${coreRoot}. To change your answers, type /setup in the chat.`,
+			);
+			return;
+		}
+		try {
+			initializeConfig(vaultFolder);
+		} catch (error) {
+			new Notice(`Couldn’t set up Baton: ${String(error)}`);
+			return;
+		}
+		const view = await this.openChat();
+		await view?.startSetup();
 	}
 }

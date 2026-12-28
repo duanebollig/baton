@@ -4,11 +4,13 @@ import * as path from 'path';
 import { ConfigFolder } from './configFolder';
 import createSkill from './builtinSkills/create-skill.md';
 import createRelay from './builtinSkills/create-relay.md';
+import setup from './builtinSkills/setup.md';
 
 /** Skills that ship with Baton, keyed by filename. Written to .Skills/ on load. */
 const BUILTIN_SKILLS: Record<string, string> = {
 	'create-skill.md': createSkill,
 	'create-relay.md': createRelay,
+	'setup.md': setup,
 };
 
 /** One skill in the index: its name (the filename without `.md`), its frontmatter description, and its file. */
