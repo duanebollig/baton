@@ -4,7 +4,7 @@ import * as path from 'path';
 interface ConfigPaths {
 	coreFile: string;
 	memoryFile: string;
-	// connectorsFile: string;
+	connectorsFile: string;
 	skillsFolder: string;
 	builtinSkillsFolder: string;
 	transcriptsFolder: string;
@@ -24,6 +24,7 @@ export class ConfigFolder {
 		return {
 			coreFile: path.join(folder, 'CORE.md'),
 			memoryFile: path.join(folder, '.memory.jsonl'),
+			connectorsFile: path.join(folder, '.connectors.json'),
 			transcriptsFolder: path.join(folder, '.Transcripts'),
 			skillsFolder: path.join(folder, 'Skills'),
 			builtinSkillsFolder: path.join(folder, '.Skills'),
