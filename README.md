@@ -26,7 +26,7 @@ Baton is free. Anthropic and Google set their own prices and limits, and your me
 ## Get started
 
 1. Install Baton and turn it on.
-2. Open the command palette and run **Baton: Initialize**. This creates a `_Baton-Config` folder in your vault and opens the chat.
+2. Open the command palette and run **Baton: Initialize**. This creates two folders in your vault, `_Baton-Config` for Baton's settings and `Materials` for your files, then opens the chat.
 3. Answer six short questions about you and how you like answers. You can skip any of them, and change them later with `/setup`.
 
 To open the chat later, run **Baton: Open chat**.

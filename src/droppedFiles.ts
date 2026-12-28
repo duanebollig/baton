@@ -1,7 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const MATERIALS_FOLDER = 'Materials';
+/** Where a vault or project keeps the user's own files. */
+export const MATERIALS_FOLDER = 'Materials';
 /** Hidden, so dropped files don't clutter the vault. */
 const DROPPED_FOLDER = '.Dropped Files';
 
