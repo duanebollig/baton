@@ -11,6 +11,13 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import {
+	addFilesToPrompt,
+	DroppedFile,
+	getDroppedFolder,
+	isReadable,
+	saveDroppedFile,
+} from './droppedFiles';
 import { linkFolder } from './linkFolder';
 import { Session } from './session';
 import { ModelName } from './types';
@@ -162,6 +169,9 @@ export class BatonView extends ItemView {
 	private lastModel: ModelName | null = null;
 	private messagesEl!: HTMLDivElement;
 	private input!: TextAreaComponent;
+	/** Dropped files waiting for the next message, and the row that shows them. */
+	private dropped: DroppedFile[] = [];
+	private droppedEl!: HTMLDivElement;
 	private model!: DropdownComponent;
 	private variant!: DropdownComponent;
 	/** Gemini's "versions" are effort levels and conflict with --effort, so it only gets Default. */
@@ -231,6 +241,9 @@ export class BatonView extends ItemView {
 		this.messagesEl.setAttr('role', 'log');
 
 		const inputArea = this.contentEl.createDiv({ cls: 'baton-input' });
+		this.droppedEl = inputArea.createDiv({ cls: 'baton-files' });
+		this.renderDropped();
+		this.registerDrop();
 		this.input = new TextAreaComponent(inputArea).setPlaceholder(
 			'Ask something… Enter to send, Shift+Enter for a new line',
 		);
@@ -310,6 +323,78 @@ export class BatonView extends ItemView {
 		this.renderGo();
 	}
 
+	/** Lets files be dropped anywhere on the panel. Other drags (text, notes) keep their normal behavior. */
+	private registerDrop(): void {
+		const hasFiles = (e: DragEvent) =>
+			e.dataTransfer?.types.includes('Files') ?? false;
+		const highlight = (on: boolean) =>
+			this.contentEl.toggleClass('is-dropping', on);
+
+		this.registerDomEvent(this.contentEl, 'dragover', (e) => {
+			if (!hasFiles(e)) return;
+			e.preventDefault();
+			e.stopPropagation();
+			e.dataTransfer!.dropEffect = 'copy';
+			highlight(true);
+		});
+		this.registerDomEvent(this.contentEl, 'dragleave', (e) => {
+			if (!this.contentEl.contains(e.relatedTarget as Node | null)) {
+				highlight(false);
+			}
+		});
+		this.registerDomEvent(this.contentEl, 'drop', (e) => {
+			highlight(false);
+			if (!hasFiles(e)) return;
+			e.preventDefault();
+			e.stopPropagation();
+			void this.addDropped(Array.from(e.dataTransfer!.files));
+		});
+	}
+
+	/** Reads dropped files into memory and shows them above the input. They're saved to disk on send. */
+	private async addDropped(files: File[]): Promise<void> {
+		const folder = getDroppedFolder(
+			this.vaultFolder,
+			this.app.workspace.getActiveFile()?.path,
+		);
+		for (const file of files) {
+			if (!isReadable(file.name)) {
+				new Notice(
+					`Can’t attach “${file.name}”. Only images (PNG, JPG, GIF, WebP) and PDFs work with both models.`,
+				);
+				continue;
+			}
+			try {
+				const data = await file.arrayBuffer();
+				this.dropped.push({ name: file.name, data, folder });
+			} catch (error) {
+				new Notice(`Couldn’t read “${file.name}”: ${String(error)}`);
+			}
+		}
+		this.renderDropped();
+		this.input.inputEl.focus();
+	}
+
+	/** Redraws the waiting files, each with a remove button. Hidden when there are none. */
+	private renderDropped(): void {
+		this.droppedEl.empty();
+		this.droppedEl.toggle(this.dropped.length > 0);
+		for (const file of this.dropped) {
+			const chip = this.droppedEl.createDiv({ cls: 'baton-file' });
+			chip.createSpan({ cls: 'baton-file-name', text: file.name });
+			chip.setAttr('title', file.name);
+			const remove = chip.createEl('button', {
+				cls: 'baton-file-remove',
+				attr: { 'aria-label': `Remove ${file.name}` },
+			});
+			setIcon(remove, 'x');
+			remove.addEventListener('click', () => {
+				this.dropped = this.dropped.filter((f) => f !== file);
+				this.renderDropped();
+			});
+		}
+	}
+
 	/** Rebuilds the version dropdown for the selected provider. */
 	private fillVariants(): void {
 		const model = this.model.getValue() as ModelName;
@@ -366,8 +451,19 @@ export class BatonView extends ItemView {
 
 	/** Sends the input to the selected model and renders the reply, error, or cancel. */
 	private async send(): Promise<void> {
-		const prompt = this.input.getValue().trim();
-		if (!prompt || this.busy) return;
+		const typed = this.input.getValue().trim();
+		const files = this.dropped;
+		if ((!typed && files.length === 0) || this.busy) return;
+
+		let prompt: string;
+		try {
+			prompt = addFilesToPrompt(typed, files.map(saveDroppedFile));
+		} catch (error) {
+			new Notice(`Couldn’t save the dropped files: ${String(error)}`);
+			return;
+		}
+		this.dropped = [];
+		this.renderDropped();
 
 		const model = this.model.getValue() as ModelName;
 		const variantId = this.variant.getValue();
@@ -387,7 +483,11 @@ export class BatonView extends ItemView {
 		this.lastModel = model;
 
 		const turn = this.messagesEl.createDiv({ cls: 'baton-turn' });
-		this.addUser(turn, prompt);
+		this.addUser(
+			turn,
+			typed,
+			files.map((f) => f.name),
+		);
 		const pending = this.addPending(turn, model);
 
 		let record;
@@ -439,11 +539,22 @@ export class BatonView extends ItemView {
 		this.input.inputEl.focus();
 	}
 
-	/** Renders the user's message. */
-	private addUser(turn: HTMLElement, text: string): void {
+	/** Renders the user's message and the names of any attached files. */
+	private addUser(
+		turn: HTMLElement,
+		text: string,
+		fileNames: string[],
+	): void {
 		const el = turn.createDiv({ cls: 'baton-user' });
 		renderWho(el, { label: 'You' });
-		el.createDiv({ cls: 'baton-bubble', text });
+		if (fileNames.length > 0) {
+			const row = el.createDiv({ cls: 'baton-files' });
+			for (const name of fileNames) {
+				const chip = row.createDiv({ cls: 'baton-file' });
+				chip.createSpan({ cls: 'baton-file-name', text: name });
+			}
+		}
+		if (text) el.createDiv({ cls: 'baton-bubble', text });
 		this.scrollToEnd();
 	}
 
