@@ -4,6 +4,8 @@ Chat with Claude and Gemini in one Obsidian conversation. When one model gets st
 
 Baton runs the official command-line apps, Claude Code and Google's Antigravity CLI, already installed on your computer. You use your own accounts, and there's no API key to set up.
 
+![A travel note next to a Baton chat. Claude says which day is too packed, the chat is handed to Gemini, and Gemini agrees and suggests a fix.](screenshot.png)
+
 ## What it does
 
 - **Switches models mid-conversation.** The next model gets every turn it missed.
