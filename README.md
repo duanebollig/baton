@@ -110,6 +110,10 @@ Commands can change anything on your computer, not only your vault. Keep a backu
 - **"Not logged in":** run `claude` or `agy` in a terminal and sign in.
 - **New rules aren't used:** start a new session. Rules load at the start of each one.
 
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/duanebollig/baton/issues) on GitHub.
+
 ## License
 
 [0BSD](LICENSE). Baton is an independent project. It isn't made, endorsed, or supported by Anthropic, Google, or Obsidian.
