@@ -1,41 +1,46 @@
 # Baton
 
-Chat with Claude and Gemini in one Obsidian conversation. When one model gets stuck, switch to the other: it gets everything said so far and picks up from there.
-
-Baton runs the official command-line apps, Claude Code and Google's Antigravity CLI, already installed on your computer. You use your own accounts, and there's no API key to set up.
+**Claude and Gemini in one Obsidian chat.** When one gets stuck, hand the conversation to the other. It gets everything said so far and picks up from there.
 
 ![A travel note next to a Baton chat. Claude says which day is too packed, the chat is handed to Gemini, and Gemini agrees and suggests a fix.](screenshot.png)
 
-## What it does
+## Why Baton
 
-- **Switches models mid-conversation.** The next model gets every turn it missed.
-- **Follows your rules.** You write them once, and both models get them. Each project folder can add its own.
-- **Remembers.** Models can save decisions and preferences to a memory file, and they're told to ask you first. Each session also starts with the end of your last one.
-- **Reads images and PDFs.** Drag them into the chat.
-- **Runs skills.** Type `/` to see your saved commands, or make new ones with `/create-skill`.
-- **Connects to other tools** through MCP servers, set up once for both models.
-- **Keeps everything as files.** Rules, memory, skills, and transcripts are plain text in your own folders.
-
-## What you need
-
-- Obsidian on macOS. Linux may work but is untested. Windows and mobile aren't supported.
-- At least one of these, installed and signed in. You need both to switch between models.
-    - [Claude Code](https://code.claude.com/docs/en/setup), with an Anthropic account that can use it
-    - [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (`agy`), with a Google account
-
-Baton is free. Anthropic and Google set their own prices and limits, and your messages count toward them.
+- **Switch without starting over.** Change models mid-conversation, and the next one gets every turn it missed.
+- **More than a chat box.** Models can read and edit your notes, search the web, and look at images and PDFs you drag in.
+- **Works alongside any IDE.** Link a code folder, and the models edit the same files you have open.
+- **Explain yourself once.** Both models follow the same rules and share one memory of your preferences and decisions.
+- **No API key.** Baton uses the Claude and Google accounts you sign in with.
+- **A history you keep.** Your rules, memory, and conversations are saved as plain text in your own folders.
 
 ## Get started
 
+You need Obsidian on macOS and at least one of these apps, installed and signed in. Get both to switch between models.
+
+- [Claude Code](https://code.claude.com/docs/en/setup), with an Anthropic account that can use it
+- [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (`agy`), with a Google account
+
+Then:
+
 1. Install Baton and turn it on.
-2. Open the command palette and run **Baton: Initialize**. This creates two folders in your vault, `_Baton-Config` for Baton's settings and `Materials` for your files, then opens the chat.
-3. Answer six short questions about you and how you like answers. You can skip any of them, and change them later with `/setup`.
+2. Open the command palette and run **Baton: Initialize**. It adds two folders to your vault, `_Baton-Config` for Baton's settings and `Materials` for your files, then opens the chat.
+3. Answer six short questions about you and how you like answers. You can skip any of them, or change them later with `/setup`.
 
-To open the chat later, run **Baton: Open chat**.
+Pick a model under the message box and ask away. To open the chat later, run **Baton: Open chat**.
 
-If Baton can't find one of the apps, set its path in **Settings → Baton**.
+Baton is free. Anthropic and Google set their own prices and limits, and your messages count toward them. Linux may work but is untested. Windows and mobile aren't supported.
 
-## Rules for one project
+## Do more with it
+
+### Work on code and other folders
+
+1. Select the folder icon (**Link folder**) under the message box.
+2. Pick a folder outside your vault, like a code project.
+3. Pick where its link should go in your vault.
+
+From your next message, the models can read and edit that folder. The files stay where they are, so changes show up in your IDE. To let models run commands like `git`, turn on **Let models run commands** in **Settings → Baton**.
+
+### Give a project its own rules
 
 Run `/create-relay` and name the project. Baton asks a few questions, then creates:
 
@@ -47,20 +52,11 @@ My Project/
 
 Open that folder as its own vault and turn on Baton there. It uses that folder's `RELAY.md`, plus the rules from the folders above it. Folders next to each other never share rules.
 
-## What's in `_Baton-Config`
+### Save prompts you reuse
 
-| File               | What it's for                                                  |
-| ------------------ | -------------------------------------------------------------- |
-| `CORE.md`          | Your general rules, sent at the start of every session         |
-| `ABOUT.md`         | Your background and goals, read only when an answer needs them |
-| `Skills/`          | Your own `/` commands                                          |
-| `.connectors.json` | MCP servers (optional, you create it)                          |
-| `.memory.jsonl`    | What the models have saved about you                           |
-| `.Transcripts/`    | Every conversation, one file per session                       |
+Type `/` to see your saved commands, called skills. Make a new one with `/create-skill`.
 
-Names that start with a dot are hidden in Obsidian.
-
-## Connectors
+### Connect other tools
 
 To give both models an MCP server, create `_Baton-Config/.connectors.json`:
 
@@ -77,11 +73,26 @@ Names can only use letters, numbers, `-`, and `_`. Servers that need you to sign
 
 **Both models can use every tool in a connector without asking you**, so only add servers you trust. This file can hold keys, so don't share it.
 
+## Where everything is saved
+
+Baton keeps these in `_Baton-Config`. Names that start with a dot are hidden in Obsidian.
+
+| File               | What it's for                                                        |
+| ------------------ | -------------------------------------------------------------------- |
+| `CORE.md`          | Your general rules, sent at the start of every session               |
+| `ABOUT.md`         | Your background and goals, read only when an answer needs them       |
+| `Skills/`          | Your own `/` commands                                                |
+| `.connectors.json` | MCP servers (optional, you create it)                                |
+| `.memory.jsonl`    | What the models have saved about you. They're told to ask you first. |
+| `.Transcripts/`    | Every conversation, one file per session                             |
+
+Files you drag into the chat are saved in a hidden `.Dropped Files` folder inside `Materials`.
+
 ## Privacy and safety
 
 Read this before you use Baton with anything sensitive.
 
-**What leaves your computer.** Baton has no server, no telemetry, and no ads. It starts the two apps, and they send data to Anthropic or Google. That includes your messages, your rules and memory, the end of your last session, and any files the model reads. When you switch models, the new one also gets what you said to the other. When you open the chat, Baton asks each app which models it has.
+**What leaves your computer.** Baton has no server, no telemetry, and no ads. It starts the two official apps on your computer, and they send data to Anthropic or Google. That includes your messages, your rules and memory, the end of your last session, and any files the model reads. When you switch models, the new one also gets what you said to the other. When you open the chat, Baton asks each app which models it has.
 
 - Anthropic: [how Claude Code uses data](https://code.claude.com/docs/en/data-usage)
 - Google: [Antigravity terms](https://antigravity.google/terms). By default, Google may use your conversations to improve its products, and its staff may review them. You can change this in Antigravity's settings.
