@@ -27,12 +27,3 @@ export interface PromptRecord {
 	prompt: string;
 	output: ModelOutput;
 }
-
-/** Fields Node attaches to an error from execFile. */
-export interface CliExecError {
-	message?: string;
-	stdout?: string;
-	stderr?: string;
-	code?: number | string;
-	killed?: boolean;
-}

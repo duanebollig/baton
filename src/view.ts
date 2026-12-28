@@ -11,6 +11,7 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import { Activity, THINKING } from './activity';
 import { listClaudeModels } from './claude';
 import { findCli } from './cliPaths';
 import {
@@ -63,6 +64,9 @@ const FALLBACK_MODELS: Record<ModelName, ModelOption[]> = {
 		},
 	],
 };
+
+/** How often to say that a model is still working. */
+const SLOW_NOTICE_MS = 5 * 60_000;
 
 /** Narrowest the window may get while Baton is open: ribbon + Baton's 396 px sidebar + borders. */
 const MIN_WINDOW_WIDTH = 456;
@@ -470,8 +474,9 @@ export class BatonView extends ItemView {
 		fitSelect(this.effort.selectEl);
 	}
 
-	/** Restores the window's original minimum size. */
+	/** Stops a running turn, since its Stop button is going away, and restores the window's original minimum size. */
 	protected async onClose(): Promise<void> {
+		this.cancel();
 		const win = getElectronWindow();
 		if (win && this.originalMinSize) {
 			win.setMinimumSize(...this.originalMinSize);
@@ -529,8 +534,8 @@ export class BatonView extends ItemView {
 		await this.send();
 	}
 
-	/** Stop button / Esc while a turn is running: kills the CLI process. */
-	private cancel(): void {
+	/** Stops the running turn, if there is one, by killing the CLI process. */
+	cancel(): void {
 		if (!this.busy || this.cancelled) return;
 		this.cancelled = true;
 		this.renderGo();
@@ -584,6 +589,7 @@ export class BatonView extends ItemView {
 				prompt,
 				variantId || undefined,
 				effort || undefined,
+				pending.setActivity,
 			);
 		} finally {
 			pending.stop();
@@ -661,33 +667,90 @@ export class BatonView extends ItemView {
 		el.createSpan({ cls: 'baton-rule' });
 	}
 
-	/** Placeholder while a turn runs: model-colored pulsing dots + a live timer. */
+	/**
+	 * Placeholder while a turn runs: model-colored pulsing dots, what the model is doing, and a live timer.
+	 * Also shows a notice with a Stop button every few minutes, since turns have no time limit.
+	 */
 	private addPending(
 		turn: HTMLElement,
 		model: ModelName,
-	): { stop: () => void; elapsedMs: () => number } {
+	): {
+		stop: () => void;
+		elapsedMs: () => number;
+		setActivity: (activity: Activity) => void;
+	} {
 		const start = performance.now();
 		const el = turn.createDiv({ cls: 'baton-reply' });
 		renderWho(el, { model, label: MODEL_LABELS[model] });
 		const row = el.createDiv({ cls: 'baton-pending-row' });
 		const dots = row.createSpan({ cls: `baton-dots baton-text-${model}` });
 		for (let i = 0; i < 3; i++) dots.createSpan();
-		row.createSpan({ text: 'Thinking' }).setAttr('role', 'status');
+		const status = row.createSpan({ cls: 'baton-activity' });
+		const action = status.createSpan({ cls: 'baton-action' });
+		action.setAttr('role', 'status');
+		const detail = status.createSpan({ cls: 'baton-detail' });
+		let current: Activity;
+		const setActivity = (activity: Activity) => {
+			current = activity;
+			action.setText(activity.action);
+			detail.setText(activity.detail ?? '');
+			detail.setAttr('title', activity.detail ?? '');
+		};
+		setActivity(THINKING);
 		const timer = row.createSpan({ cls: 'baton-timer', text: '0.0s' });
 		this.scrollToEnd();
 
 		const tick = window.setInterval(() => {
 			timer.setText(formatDuration(performance.now() - start));
 		}, 100);
+		let slowNotice: Notice | undefined;
+		let slowText: ChildNode | null = null;
+		const slowTick = window.setInterval(() => {
+			const content = this.buildSlowNotice(
+				model,
+				performance.now() - start,
+				current,
+			);
+			// Hiding one and showing another at the same moment loses both.
+			const isShowing = slowText?.isConnected;
+			slowText = content.firstChild;
+			if (slowNotice && isShowing) slowNotice.setMessage(content);
+			else slowNotice = new Notice(content, 0);
+		}, SLOW_NOTICE_MS);
 		let end: number | null = null;
 		return {
 			stop: () => {
 				window.clearInterval(tick);
+				window.clearInterval(slowTick);
+				slowNotice?.hide();
 				end ??= performance.now();
 				el.remove();
 			},
 			elapsedMs: () => (end ?? performance.now()) - start,
+			setActivity,
 		};
+	}
+
+	/** Notice text saying that a model is still working and on what, with a Stop button. */
+	private buildSlowNotice(
+		model: ModelName,
+		elapsedMs: number,
+		{ action, detail }: Activity,
+	): DocumentFragment {
+		const minutes = Math.round(elapsedMs / 60_000);
+		return createFragment((el) => {
+			el.createDiv({
+				text: `${MODEL_LABELS[model]} is still working (${minutes} min)`,
+			});
+			el.createDiv({
+				cls: 'baton-notice-activity',
+				text: detail ? `${action} ${detail}` : action,
+			});
+			el.createEl('button', { text: 'Stop' }).addEventListener(
+				'click',
+				() => this.cancel(),
+			);
+		});
 	}
 
 	/** Scrolls the messages to the newest one. */

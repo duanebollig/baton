@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 
+import { Activity } from './activity';
 import { askClaude } from './claude';
 import { askGemini } from './gemini';
 import { ModelName, PromptRecord } from './types';
@@ -44,6 +45,7 @@ export class Session {
 	 * @param prompt - what the user typed.
 	 * @param modelId - version flag (e.g. opus); the CLI's default if empty.
 	 * @param effort - effort flag; the CLI's default if empty.
+	 * @param onActivity - called whenever the model starts doing something else.
 	 * @returns the turn's record (status CANCELLED if the user stopped it).
 	 */
 	public async ask(
@@ -51,6 +53,7 @@ export class Session {
 		prompt: string,
 		modelId?: string,
 		effort?: string,
+		onActivity?: (activity: Activity) => void,
 	): Promise<PromptRecord> {
 		this.abortController = new AbortController();
 		const symlinks = getLinkedFolders(
@@ -70,6 +73,7 @@ export class Session {
 					this.abortController.signal,
 					modelId,
 					effort,
+					onActivity,
 				);
 				break;
 			case 'gemini':
@@ -82,6 +86,7 @@ export class Session {
 					this.abortController.signal,
 					modelId,
 					effort,
+					onActivity,
 				);
 				break;
 		}

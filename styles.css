@@ -280,6 +280,35 @@
 	color: var(--text-muted);
 }
 
+/* One line: a long command is cut off (its tooltip has all of it), never the timer. */
+.baton-activity {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+}
+
+.baton-action,
+.baton-timer {
+	flex-shrink: 0;
+}
+
+.baton-detail {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text-normal);
+}
+
+.baton-detail:empty {
+	display: none;
+}
+
+.baton-notice-activity {
+	margin: 4px 0 8px;
+	overflow-wrap: anywhere;
+	color: var(--text-muted);
+}
+
 .baton-timer {
 	font-family: var(--font-monospace);
 	font-size: 12px;

@@ -2,12 +2,20 @@ import { execFile } from 'child_process';
 import * as os from 'os';
 import { promisify } from 'util';
 
+import {
+	Activity,
+	ActivityTracker,
+	describeTool,
+	REPLYING,
+	THINKING,
+} from './activity';
 import { findCli } from './cliPaths';
 import { areCommandsAllowed } from './commandAccess';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOption, ModelOutput, PromptRecord } from './types';
-import { CLI_TIMEOUT_MS, extractCliError, LIST_TIMEOUT_MS } from './utils';
+import { runCli } from './runCli';
+import { createErrorOutput, LIST_TIMEOUT_MS, toErrorOutput } from './utils';
 import { resolveRoot } from './relays';
 
 /** Always allowed. */
@@ -48,6 +56,48 @@ function toModelOutput(raw: unknown): ModelOutput {
 		status: isOk ? 'SUCCESS' : 'ERROR',
 		sessionId: data.session_id,
 	};
+}
+
+/** The parts of Claude's live events that say what it's doing. */
+interface RawClaudeEvent {
+	type: string;
+	/** On "stream_event": a new piece of the answer is starting. */
+	event?: {
+		type: string;
+		content_block?: { type: string; name?: string };
+	};
+	/** On "assistant" (tool calls) and "user" (their results). */
+	message?: {
+		content?:
+			| string
+			| {
+					type: string;
+					id?: string;
+					name?: string;
+					input?: Record<string, unknown>;
+					tool_use_id?: string;
+			  }[];
+	};
+}
+
+/** Updates the status line from one of Claude's live events. */
+function trackActivity(tracker: ActivityTracker, raw: RawClaudeEvent): void {
+	if (raw.event?.type === 'content_block_start') {
+		const block = raw.event.content_block;
+		if (block?.type === 'text') tracker.show(REPLYING);
+		else if (block?.type === 'tool_use' && block.name) {
+			tracker.show(describeTool(block.name));
+		} else tracker.show(THINKING);
+	}
+	const content = raw.message?.content;
+	if (!Array.isArray(content)) return;
+	for (const block of content) {
+		if (block.type === 'tool_use' && block.id && block.name) {
+			tracker.start(block.id, describeTool(block.name, block.input));
+		} else if (block.type === 'tool_result' && block.tool_use_id) {
+			tracker.finish(block.tool_use_id);
+		}
+	}
 }
 
 const execFileAsync = promisify(execFile);
@@ -135,6 +185,7 @@ export async function listClaudeModels(): Promise<ModelOption[]> {
  * @param signal - current state of response (used when aborting an answer).
  * @param modelId - model being used.
  * @param effort - model's effort.
+ * @param onActivity - called whenever the model starts doing something else.
  * @returns - Promise of a PromptRecord.
  */
 export async function askClaude(
@@ -146,16 +197,21 @@ export async function askClaude(
 	signal?: AbortSignal,
 	modelId?: string,
 	effort?: string,
+	onActivity: (activity: Activity) => void = () => {},
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
 	const root = resolveRoot(vaultFolder);
 	const connectors = getConnectorNames(root);
+	const tracker = new ActivityTracker(onActivity);
+	let result: ModelOutput | undefined;
 	try {
 		const execList = [
 			'-p',
 			toSend,
 			'--output-format',
-			'json',
+			'stream-json',
+			'--verbose',
+			'--include-partial-messages',
 			'--permission-mode',
 			'acceptEdits',
 			...CLEAN_START_FLAGS,
@@ -177,24 +233,21 @@ export async function askClaude(
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--resume', sessionId);
 		const cli = await findCli('claude');
-		const { stdout } = await execFileAsync(cli.path, execList, {
-			env: cli.env,
-			cwd: vaultFolder,
+		await runCli(
+			cli,
+			execList,
+			vaultFolder,
+			(event) => {
+				const raw = event as RawClaudeEvent;
+				if (raw.type === 'result') result = toModelOutput(raw);
+				else trackActivity(tracker, raw);
+			},
 			signal,
-			timeout: CLI_TIMEOUT_MS,
-		});
-		return {
-			model: 'claude',
-			timestamp,
-			prompt,
-			output: toModelOutput(JSON.parse(stdout)),
-		};
+		);
+		result ??= createErrorOutput('Claude stopped without an answer.');
 	} catch (error: unknown) {
-		return {
-			model: 'claude',
-			timestamp,
-			prompt,
-			output: extractCliError(error, toModelOutput),
-		};
+		// Claude also exits with an error after printing a result that explains it.
+		result ??= toErrorOutput(error);
 	}
+	return { model: 'claude', timestamp, prompt, output: result };
 }

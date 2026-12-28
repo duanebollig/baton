@@ -4,12 +4,20 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 
+import {
+	Activity,
+	ActivityTracker,
+	describeTool,
+	REPLYING,
+	THINKING,
+} from './activity';
 import { findCli } from './cliPaths';
 import { areCommandsAllowed } from './commandAccess';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOption, ModelOutput, PromptRecord } from './types';
-import { CLI_TIMEOUT_MS, extractCliError, LIST_TIMEOUT_MS } from './utils';
+import { runCli } from './runCli';
+import { createErrorOutput, LIST_TIMEOUT_MS, toErrorOutput } from './utils';
 import { resolveRoot } from './relays';
 
 const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
@@ -40,6 +48,37 @@ function toModelOutput(raw: unknown): ModelOutput {
 		sessionId:
 			data.conversation_id === '' ? undefined : data.conversation_id,
 	};
+}
+
+/** AGY's live events: a step that changed, or the final result. */
+interface RawAgyEvent {
+	event: string;
+	step_update?: {
+		step_index: number;
+		/** ACTIVE while it runs. */
+		state: string;
+		step_type: string;
+		tool_name?: string;
+		tool_info?: { parameters?: Record<string, unknown> };
+		text_delta?: string;
+	};
+	result?: RawAgyOutput;
+}
+
+/** Updates the status line from one of AGY's live events. */
+function trackActivity(tracker: ActivityTracker, raw: RawAgyEvent): void {
+	const step = raw.step_update;
+	if (!step) return;
+	if (step.step_type === 'tool' && step.tool_name) {
+		const id = String(step.step_index);
+		if (step.state === 'ACTIVE') {
+			tracker.start(
+				id,
+				describeTool(step.tool_name, step.tool_info?.parameters),
+			);
+		} else tracker.finish(id);
+	} else if (step.text_delta?.trim()) tracker.show(REPLYING);
+	else tracker.show(THINKING);
 }
 
 const execFileAsync = promisify(execFile);
@@ -138,6 +177,7 @@ export async function listGeminiModels(): Promise<ModelOption[]> {
  * @param signal - current state of response (used when aborting an answer).
  * @param modelId - model being used.
  * @param effort - model's effort.
+ * @param onActivity - called whenever the model starts doing something else.
  * @returns - Promise of a PromptRecord.
  */
 export async function askGemini(
@@ -149,17 +189,20 @@ export async function askGemini(
 	signal?: AbortSignal,
 	modelId?: string,
 	effort?: string,
+	onActivity: (activity: Activity) => void = () => {},
 ): Promise<PromptRecord> {
 	fs.mkdirSync(BATON_TMP_FOLDER, { recursive: true });
 	const timestamp = new Date().toISOString();
 	const root = resolveRoot(vaultFolder);
+	const tracker = new ActivityTracker(onActivity);
+	let result: ModelOutput | undefined;
 	try {
 		const connectors = syncConnectors(root);
 		const execList = [
 			'-p',
 			toSend,
 			'--output-format',
-			'json',
+			'stream-json',
 			'--add-dir',
 			root,
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
@@ -170,24 +213,21 @@ export async function askGemini(
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
 		const cli = await findCli('gemini');
-		const { stdout } = await execFileAsync(cli.path, execList, {
-			env: cli.env,
-			cwd: BATON_TMP_FOLDER,
+		await runCli(
+			cli,
+			execList,
+			BATON_TMP_FOLDER,
+			(event) => {
+				const raw = event as RawAgyEvent;
+				if (raw.result) result = toModelOutput(raw.result);
+				else trackActivity(tracker, raw);
+			},
 			signal,
-			timeout: CLI_TIMEOUT_MS,
-		});
-		return {
-			model: 'gemini',
-			timestamp,
-			prompt,
-			output: toModelOutput(JSON.parse(stdout)),
-		};
+		);
+		result ??= createErrorOutput('Gemini stopped without an answer.');
 	} catch (error: unknown) {
-		return {
-			model: 'gemini',
-			timestamp,
-			prompt,
-			output: extractCliError(error, toModelOutput),
-		};
+		// AGY also exits with an error after printing a result that explains it.
+		result ??= toErrorOutput(error);
 	}
+	return { model: 'gemini', timestamp, prompt, output: result };
 }

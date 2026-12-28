@@ -79,6 +79,14 @@ export default class BatonPlugin extends Plugin {
 		workspace.onLayoutReady(mark);
 		this.registerEvent(workspace.on('layout-change', mark));
 		this.register(() => unmarkSidebars(workspace));
+		// A model would otherwise keep working after Obsidian is gone.
+		this.registerEvent(
+			workspace.on('quit', () => {
+				for (const { view } of workspace.getLeavesOfType(VIEW_ID)) {
+					if (view instanceof BatonView) view.cancel();
+				}
+			}),
+		);
 		this.addCommand({
 			id: 'open-view',
 			name: 'Open chat',
