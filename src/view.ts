@@ -64,8 +64,8 @@ const FALLBACK_MODELS: Record<ModelName, ModelOption[]> = {
 	],
 };
 
-/** Narrowest the window may get while Baton is open: ribbon + Baton's 360 px sidebar + borders. */
-const MIN_WINDOW_WIDTH = 420;
+/** Narrowest the window may get while Baton is open: ribbon + Baton's 396 px sidebar + borders. */
+const MIN_WINDOW_WIDTH = 456;
 
 interface ElectronWindow {
 	getMinimumSize(): [number, number];
@@ -491,10 +491,15 @@ export class BatonView extends ItemView {
 		btn.empty();
 		btn.toggleClass('is-stop', this.busy);
 		this.escHint.toggle(false);
-		btn.setAttr('title', this.busy ? 'Stop (Esc)' : 'Send (Enter)');
+		const action = !this.busy
+			? 'Send (Enter)'
+			: this.cancelled
+				? 'Stopping…'
+				: 'Stop (Esc)';
+		btn.setAttr('title', action);
+		btn.setAttr('aria-label', action);
 		if (this.busy) {
 			setIcon(btn.createSpan({ cls: 'baton-stop-icon' }), 'square');
-			btn.createSpan({ text: this.cancelled ? 'Stopping…' : 'Stop' });
 		} else {
 			btn.setText('Go');
 		}

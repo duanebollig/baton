@@ -460,9 +460,8 @@
 
 .baton-controls {
 	display: flex;
-	/* Wraps only on very narrow panels; Go stays right thanks to the spacer */
-	flex-wrap: wrap;
-	row-gap: 4px;
+	/* Always one row: if it's too narrow, the pickers shrink and their text is cut with … */
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 2px;
 	min-width: 0;
@@ -508,6 +507,8 @@
 /* Model picker: dot + plain select that looks like a flat button */
 .baton-picker {
 	display: inline-flex;
+	flex: 0 1 auto;
+	min-width: 0;
 	align-items: center;
 	gap: 2px;
 	padding-left: 6px;
@@ -519,6 +520,9 @@
 }
 
 .baton-picker .baton-select {
+	flex: 0 1 auto;
+	min-width: 0;
+	text-overflow: ellipsis;
 	height: 28px;
 	padding: 0 16px 0 4px;
 	background-position: right 2px center;
@@ -548,7 +552,10 @@
 }
 
 .baton-controls .baton-go {
-	padding: 0 12px;
+	/* Same size for Go and Stop, so the row doesn't move when a turn starts */
+	width: 42px;
+	padding: 0;
+	justify-content: center;
 	background: var(--baton-go);
 	color: var(--text-on-accent);
 	font-weight: 600;
@@ -560,7 +567,6 @@
 }
 
 .baton-controls .baton-go.is-stop {
-	padding: 0 10px;
 	background: color-mix(in srgb, var(--text-normal) 10%, transparent);
 	color: var(--text-normal);
 	font-weight: 400;
@@ -582,15 +588,16 @@
 	margin-right: 6px;
 }
 
-/* Keep the sidebar holding Baton wide enough for the one-row controls
-   (measured ≈ 320 px of row + padding, plus the leaf's own chrome and the wider Stop state). */
+/* Keep the sidebar holding Baton wide enough for the widest picker labels in full
+   (measured: 382 px for "Gemini · 4 Hydrogen · Medium", plus the leaf's own chrome).
+   MIN_WINDOW_WIDTH in view.ts has to go up with this. */
 .workspace-split.mod-right-split:not(.is-collapsed):has(
 		.workspace-leaf-content[data-type='baton-view']
 	),
 .workspace-split.mod-left-split:not(.is-collapsed):has(
 		.workspace-leaf-content[data-type='baton-view']
 	) {
-	min-width: 360px;
+	min-width: 396px;
 }
 
 /* Narrow window → chat-only: the note area and left sidebar step aside and the
