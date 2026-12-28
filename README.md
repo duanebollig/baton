@@ -7,7 +7,7 @@ Baton runs the official command-line apps, Claude Code and Google's Antigravity 
 ## What it does
 
 - **Switches models mid-conversation.** The next model gets every turn it missed.
-- **Follows your rules.** You write them once, and both models get them. Each course or project folder can add its own.
+- **Follows your rules.** You write them once, and both models get them. Each project folder can add its own.
 - **Remembers.** Models can save decisions and preferences to a memory file, and they're told to ask you first. Each session also starts with the end of your last one.
 - **Reads images and PDFs.** Drag them into the chat.
 - **Runs skills.** Type `/` to see your saved commands, or make new ones with `/create-skill`.
@@ -33,12 +33,12 @@ To open the chat later, run **Baton: Open chat**.
 
 If Baton can't find one of the apps, set its path in **Settings → Baton**.
 
-## Rules for one course or project
+## Rules for one project
 
-Run `/create-relay` and name the course or project. Baton asks a few questions, then creates:
+Run `/create-relay` and name the project. Baton asks a few questions, then creates:
 
 ```
-CS 340/
+My Project/
 ├── RELAY.md      rules and facts for this folder only
 └── Materials/    your files for it
 ```
