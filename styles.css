@@ -621,6 +621,16 @@
 	margin-right: 6px;
 }
 
+/* Marks linked folders in Obsidian's file list (linkIcons.ts). */
+.baton-link-icon {
+	--icon-size: 12px;
+	display: flex;
+	flex-shrink: 0;
+	align-self: center;
+	margin-inline-start: 6px;
+	color: var(--text-faint);
+}
+
 /* Keep the sidebar holding Baton wide enough for the widest picker labels in full
    (measured: 382 px for "Gemini · 4 Hydrogen · Medium", plus the leaf's own chrome).
    MIN_WINDOW_WIDTH in view.ts has to go up with this.

@@ -1,7 +1,15 @@
-import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
+import {
+	Plugin,
+	Notice,
+	FileSystemAdapter,
+	TFolder,
+	addIcon,
+	debounce,
+} from 'obsidian';
 import { setCommandsAllowed } from './commandAccess';
 import { setCustomCliPaths } from './cliPaths';
 import { initializeConfig } from './initialize';
+import { removeLinkIcons, showLinkIcons } from './linkIcons';
 import { getCoreRoot } from './relays';
 import { BatonSettings, BatonSettingTab, DEFAULT_SETTINGS } from './settings';
 import { markSidebars, unmarkSidebars } from './sidebarClasses';
@@ -79,6 +87,7 @@ export default class BatonPlugin extends Plugin {
 		workspace.onLayoutReady(mark);
 		this.registerEvent(workspace.on('layout-change', mark));
 		this.register(() => unmarkSidebars(workspace));
+		this.watchLinkedFolders();
 		// A model would otherwise keep working after Obsidian is gone.
 		this.registerEvent(
 			workspace.on('quit', () => {
@@ -96,6 +105,39 @@ export default class BatonPlugin extends Plugin {
 			id: 'initialize',
 			name: 'Initialize',
 			callback: () => void this.initialize(),
+		});
+	}
+
+	/** Keeps the link icons in the file list up to date. */
+	private watchLinkedFolders(): void {
+		const { workspace, vault } = this.app;
+		const { adapter } = vault;
+		if (!(adapter instanceof FileSystemAdapter)) return;
+		const vaultFolder = adapter.getBasePath();
+		// Waits for a burst of changes to end, since each run reads the whole vault.
+		const refresh = debounce(
+			() => showLinkIcons(workspace, vaultFolder, vault.configDir),
+			200,
+			true,
+		);
+		// Vault events only from here on: loading fires "create" for every folder.
+		workspace.onLayoutReady(() => {
+			refresh();
+			this.registerEvent(workspace.on('layout-change', refresh));
+			this.registerEvent(
+				vault.on('create', (file) => {
+					if (file instanceof TFolder) refresh();
+				}),
+			);
+			this.registerEvent(
+				vault.on('rename', (file) => {
+					if (file instanceof TFolder) refresh();
+				}),
+			);
+		});
+		this.register(() => {
+			refresh.cancel();
+			removeLinkIcons(workspace);
 		});
 	}
 
