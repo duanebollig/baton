@@ -35,13 +35,13 @@ export class BatonSettingTab extends PluginSettingTab {
 		this.addCommandsToggle();
 	}
 
-	/** Lets Claude run git, python3, and make without asking. Off unless the user turns it on. */
+	/** Lets the models run commands without asking. Off unless the user turns it on. */
 	private addCommandsToggle(): void {
 		const { settings } = this.plugin;
 		new Setting(this.containerEl)
-			.setName('Let Claude run commands')
+			.setName('Let models run commands')
 			.setDesc(
-				'Allows Git, python and make without asking. Python and make can run anything on your computer, including outside this vault. This only affects Claude: Gemini’s CLI can run commands even when this is off.',
+				'Lets Claude use Git, python and make, and lets Gemini run any command, without asking. These can change anything on your computer, including outside this vault. When this is off, both can still read and edit your files.',
 			)
 			.addToggle((toggle) =>
 				toggle

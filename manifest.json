@@ -3,7 +3,7 @@
 	"name": "Baton",
 	"version": "1.0.0",
 	"minAppVersion": "1.7.2",
-	"description": "Use different AI models in-session. (Claude & Gemini currently).",
+	"description": "Chat with Claude and Gemini about your notes, and switch between them mid-conversation without losing context.",
 	"author": "Duane Bollig",
 	"isDesktopOnly": true
 }

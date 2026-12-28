@@ -5,6 +5,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 
 import { findCli } from './cliPaths';
+import { areCommandsAllowed } from './commandAccess';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOption, ModelOutput, PromptRecord } from './types';
@@ -64,13 +65,17 @@ function syncConnectors(root: string): string[] {
 }
 
 /**
- * Settings for this call only that allow every tool of the given connectors.
- * @param names - the connectors' names.
+ * AGY settings for this call only: allows every tool of the given connectors, and blocks all shell
+ * commands unless the user turned them on. AGY runs commands without asking otherwise.
+ * @param connectors - the connectors' names.
  * @returns JSON for --settings.
  */
-function toAllowSettings(names: string[]): string {
+function toSettings(connectors: string[]): string {
 	return JSON.stringify({
-		permissions: { allow: names.map((name) => `mcp(${name}/*)`) },
+		permissions: {
+			allow: connectors.map((name) => `mcp(${name}/*)`),
+			deny: areCommandsAllowed() ? [] : ['command(*)'],
+		},
 	});
 }
 
@@ -158,10 +163,9 @@ export async function askGemini(
 			'--add-dir',
 			root,
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
+			'--settings',
+			toSettings(connectors),
 		];
-		if (connectors.length > 0) {
-			execList.push('--settings', toAllowSettings(connectors));
-		}
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);

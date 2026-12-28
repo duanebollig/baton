@@ -1,5 +1,5 @@
 import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
-import { setCommandsAllowed } from './claude';
+import { setCommandsAllowed } from './commandAccess';
 import { setCustomCliPaths } from './cliPaths';
 import { initializeConfig } from './initialize';
 import { getCoreRoot } from './relays';

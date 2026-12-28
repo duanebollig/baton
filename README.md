@@ -1,108 +1,113 @@
-# Obsidian Sample Plugin
+# Baton
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Chat with Claude and Gemini in one Obsidian conversation. When one model gets stuck, switch to the other: it gets everything said so far and picks up from there.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+Baton runs the official command-line apps, Claude Code and Google's Antigravity CLI, already installed on your computer. You use your own accounts, and there's no API key to set up.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+## What it does
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+- **Switches models mid-conversation.** The next model gets every turn it missed.
+- **Follows your rules.** You write them once, and both models get them. Each course or project folder can add its own.
+- **Remembers.** Models can save decisions and preferences to a memory file, and they're told to ask you first. Each session also starts with the end of your last one.
+- **Reads images and PDFs.** Drag them into the chat.
+- **Runs skills.** Type `/` to see your saved commands, or make new ones with `/create-skill`.
+- **Connects to other tools** through MCP servers, set up once for both models.
+- **Keeps everything as files.** Rules, memory, skills, and transcripts are plain text in your own folders.
 
-## First time developing plugins?
+## What you need
 
-Quick starting guide for new plugin devs:
+- Obsidian on macOS. Linux may work but is untested. Windows and mobile aren't supported.
+- At least one of these, installed and signed in. You need both to switch between models.
+    - [Claude Code](https://code.claude.com/docs/en/setup), with an Anthropic account that can use it
+    - [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (`agy`), with a Google account
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+Baton is free. Anthropic and Google set their own prices and limits, and your messages count toward them.
 
-## Releasing new releases
+## Get started
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+1. Install Baton and turn it on.
+2. Open the command palette and run **Baton: Initialize**. This creates a `_Baton-Config` folder in your vault and opens the chat.
+3. Answer six short questions about you and how you like answers. You can skip any of them, and change them later with `/setup`.
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+To open the chat later, run **Baton: Open chat**.
 
-## Adding your plugin to the community plugin list
+If Baton can't find one of the apps, set its path in **Settings → Baton**.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+## Rules for one course or project
 
-## How to use
+Run `/create-relay` and name the course or project. Baton asks a few questions, then creates:
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```
+CS 340/
+├── RELAY.md      rules and facts for this folder only
+└── Materials/    your files for it
 ```
 
-If you have multiple URLs, you can also do:
+Open that folder as its own vault and turn on Baton there. It uses that folder's `RELAY.md`, plus the rules from the folders above it. Folders next to each other never share rules.
+
+## What's in `_Baton-Config`
+
+| File               | What it's for                                                  |
+| ------------------ | -------------------------------------------------------------- |
+| `CORE.md`          | Your general rules, sent at the start of every session         |
+| `ABOUT.md`         | Your background and goals, read only when an answer needs them |
+| `Skills/`          | Your own `/` commands                                          |
+| `.connectors.json` | MCP servers (optional, you create it)                          |
+| `.memory.jsonl`    | What the models have saved about you                           |
+| `.Transcripts/`    | Every conversation, one file per session                       |
+
+Names that start with a dot are hidden in Obsidian.
+
+## Connectors
+
+To give both models an MCP server, create `_Baton-Config/.connectors.json`:
 
 ```json
 {
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
+	"mcpServers": {
+		"my-server": { "command": "npx", "args": ["-y", "some-mcp-server"] },
+		"my-remote-server": { "type": "http", "url": "https://example.com/mcp" }
 	}
 }
 ```
 
-## API Documentation
+Names can only use letters, numbers, `-`, and `_`. Servers that need you to sign in through a browser are untested.
 
-See https://docs.obsidian.md
+**Both models can use every tool in a connector without asking you**, so only add servers you trust. This file can hold keys, so don't share it.
 
-## Contributing to this sample plugin
+## Privacy and safety
 
-Only collaborators can open pull requests in this repository. To propose a change:
+Read this before you use Baton with anything sensitive.
 
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
+**What leaves your computer.** Baton has no server, no telemetry, and no ads. It starts the two apps, and they send data to Anthropic or Google. That includes your messages, your rules and memory, the end of your last session, and any files the model reads. When you switch models, the new one also gets what you said to the other. When you open the chat, Baton asks each app which models it has.
 
-If you created your plugin from this template, remove this section from your README.
+- Anthropic: [how Claude Code uses data](https://code.claude.com/docs/en/data-usage)
+- Google: [Antigravity terms](https://antigravity.google/terms). By default, Google may use your conversations to improve its products, and its staff may review them. You can change this in Antigravity's settings.
+
+**What the models can do without asking.** Both can read and edit your files and search the web. They can't run programs unless you turn on **Let models run commands** in Baton's settings:
+
+|               | Claude                                                 | Gemini      |
+| ------------- | ------------------------------------------------------ | ----------- |
+| Off (default) | A few basic ones, like `ls`, `touch`, and `git status` | None        |
+| On            | Also `git`, `python3`, and `make`                      | Any command |
+
+Commands can change anything on your computer, not only your vault. Keep a backup of your vault either way.
+
+**Files outside your vault.** Baton uses these:
+
+- **The folder that holds `_Baton-Config`, and everything in it.** This can be above your vault, so several vaults can share the same rules and memory. The models can read and edit it.
+- **Folders you link** with the Link folder button. The models can read and edit those too.
+- **Your system's temporary folder**, where Antigravity runs. If you use connectors, a copy of `.connectors.json` goes there, readable only by you.
+- **Your shell's startup files.** Baton starts your shell once to find where the two apps are installed.
+
+**Your sign-in.** Baton never sees your passwords or login tokens. You sign in through each company's own app.
+
+## Troubleshooting
+
+- **"Couldn't find Claude Code" or "Antigravity":** run `which claude` or `which agy` in a terminal, then paste the path into **Settings → Baton**.
+- **"Not logged in":** run `claude` or `agy` in a terminal and sign in.
+- **New rules aren't used:** start a new session. Rules load at the start of each one.
+
+## License
+
+[0BSD](LICENSE). Baton is an independent project. It isn't made, endorsed, or supported by Anthropic, Google, or Obsidian.

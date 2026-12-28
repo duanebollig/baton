@@ -3,6 +3,7 @@ import * as os from 'os';
 import { promisify } from 'util';
 
 import { findCli } from './cliPaths';
+import { areCommandsAllowed } from './commandAccess';
 import { ConfigFolder } from './configFolder';
 import { getConnectorNames } from './connectors';
 import { ModelOption, ModelOutput, PromptRecord } from './types';
@@ -12,18 +13,8 @@ import { resolveRoot } from './relays';
 /** Always allowed. */
 const ALLOWED_TOOLS = ['WebSearch', 'WebFetch'];
 
-/** Only allowed if the user turns it on in the settings, since python3 and make can run anything. */
+/** Only allowed if the user turns commands on in the settings. */
 const COMMAND_TOOLS = ['Bash(git *)', 'Bash(python3 *)', 'Bash(make *)'];
-
-let commandsAllowed = false;
-
-/**
- * Turns COMMAND_TOOLS on or off. Called on load and whenever the setting changes.
- * @param allowed - true to let Claude run them without asking.
- */
-export function setCommandsAllowed(allowed: boolean): void {
-	commandsAllowed = allowed;
-}
 
 /**
  * Keeps the user's own Claude Code setup (CLAUDE.md, memory, settings, skills, MCP servers) out of Baton.
@@ -173,7 +164,7 @@ export async function askClaude(
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
 			'--allowed-tools',
 			...ALLOWED_TOOLS,
-			...(commandsAllowed ? COMMAND_TOOLS : []),
+			...(areCommandsAllowed() ? COMMAND_TOOLS : []),
 			...connectors.map((name) => `mcp__${name}`),
 		];
 		if (connectors.length > 0) {

@@ -1,7 +1,7 @@
 {
 	"name": "baton",
 	"version": "1.0.0",
-	"description": "Use different AI models in-session. (Claude & Gemini currently)",
+	"description": "Chat with Claude and Gemini about your notes, and switch between them mid-conversation without losing context.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

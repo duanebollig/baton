@@ -25,7 +25,7 @@ A relay is a folder with its own instructions for Baton. The user's request: $AR
 2. Read `CORE.md` and every `RELAY.md` in the folders above the target. Don't repeat anything they already say. Don't read or copy from a neighboring folder's relay unless the user asks.
 3. Ask only what's missing, in one message: what this folder is for, any facts to know, the note format, and rules that differ from the general ones. The user can skip any of it.
 4. Show the folder's path and the `RELAY.md` text, and ask if it's right. Create nothing until they say yes.
-5. Create what's missing: the folder, `RELAY.md` (exact name and case), and `Materials/`. Never replace an existing `RELAY.md` without showing the change first, and leave everything else in the folder alone.
+5. Create what's missing: the folder, `RELAY.md` (exact name and case), and `Materials/`. If you can't make an empty folder, write a one-line `.keep` file inside it. Never replace an existing `RELAY.md` without showing the change first, and leave everything else in the folder alone.
 
 ## Rules for the file
 
