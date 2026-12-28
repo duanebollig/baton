@@ -1,4 +1,5 @@
 import { Plugin, Notice, FileSystemAdapter, addIcon } from 'obsidian';
+import { setCommandsAllowed } from './claude';
 import { setCustomCliPaths } from './cliPaths';
 import { getCoreRoot } from './relays';
 import { BatonSettings, BatonSettingTab, DEFAULT_SETTINGS } from './settings';
@@ -34,14 +35,22 @@ export default class BatonPlugin extends Plugin {
 		const saved = (await this.loadData()) as Partial<BatonSettings> | null;
 		this.settings = {
 			cliPaths: { ...DEFAULT_SETTINGS.cliPaths, ...saved?.cliPaths },
+			allowCommands:
+				saved?.allowCommands ?? DEFAULT_SETTINGS.allowCommands,
 		};
+		this.applySettings();
+	}
+
+	/** Hands the settings to the code that runs the CLIs. */
+	private applySettings(): void {
 		setCustomCliPaths(this.settings.cliPaths);
+		setCommandsAllowed(this.settings.allowCommands);
 	}
 
 	/** Saves the settings and applies them right away. */
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
-		setCustomCliPaths(this.settings.cliPaths);
+		this.applySettings();
 	}
 
 	/** Runs when Obsidian loads the plugin. */

@@ -7,10 +7,12 @@ import { ModelName } from './types';
 /** Saved in the plugin's data.json. */
 export interface BatonSettings {
 	cliPaths: CustomCliPaths;
+	allowCommands: boolean;
 }
 
 export const DEFAULT_SETTINGS: BatonSettings = {
 	cliPaths: { claude: '', gemini: '' },
+	allowCommands: false,
 };
 
 const CLI_SETTINGS: [ModelName, string][] = [
@@ -30,6 +32,25 @@ export class BatonSettingTab extends PluginSettingTab {
 	display(): void {
 		this.containerEl.empty();
 		for (const [model, name] of CLI_SETTINGS) this.addCliPath(model, name);
+		this.addCommandsToggle();
+	}
+
+	/** Lets Claude run git, python3, and make without asking. Off unless the user turns it on. */
+	private addCommandsToggle(): void {
+		const { settings } = this.plugin;
+		new Setting(this.containerEl)
+			.setName('Let Claude run commands')
+			.setDesc(
+				'Allows Git, python and make without asking. Python and make can run anything on your computer, including outside this vault. This only affects Claude: Gemini’s CLI can run commands even when this is off.',
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(settings.allowCommands)
+					.onChange(async (value) => {
+						settings.allowCommands = value;
+						await this.plugin.saveSettings();
+					}),
+			);
 	}
 
 	/** A path field whose description says which program Baton will run, or why it can't. */
