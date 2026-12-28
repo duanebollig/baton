@@ -3,6 +3,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 
+import { ConfigFolder } from './configFolder';
+import { getConnectorNames } from './connectors';
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
@@ -75,6 +77,8 @@ export async function askClaude(
 	effort?: string,
 ): Promise<PromptRecord> {
 	const timestamp = new Date().toISOString();
+	const root = resolveRoot(vaultFolder);
+	const connectors = getConnectorNames(root);
 	try {
 		const execList = [
 			'-p',
@@ -85,11 +89,18 @@ export async function askClaude(
 			'acceptEdits',
 			...CLEAN_START_FLAGS,
 			'--add-dir',
-			resolveRoot(vaultFolder),
+			root,
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
 			'--allowed-tools',
 			...ALLOWED_TOOLS,
+			...connectors.map((name) => `mcp__${name}`),
 		];
+		if (connectors.length > 0) {
+			execList.push(
+				'--mcp-config',
+				new ConfigFolder(root).paths.connectorsFile,
+			);
+		}
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--resume', sessionId);

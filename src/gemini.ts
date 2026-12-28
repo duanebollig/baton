@@ -4,12 +4,20 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 
+import { ConfigFolder } from './configFolder';
+import { getConnectorNames } from './connectors';
 import { ModelOutput, PromptRecord } from './types';
 import { CLI_TIMEOUT_MS, extractCliError } from './utils';
 import { resolveRoot } from './relays';
 
 const AGY_CLI_PATH = path.join(os.homedir(), '.local', 'bin', 'agy');
 const BATON_TMP_FOLDER = path.join(os.tmpdir(), 'baton');
+/** Where AGY looks for connectors in its cwd. It has no flag for them. */
+const AGY_CONNECTORS_FILE = path.join(
+	BATON_TMP_FOLDER,
+	'.agents',
+	'mcp_config.json',
+);
 
 interface RawAgyOutput {
 	response: string;
@@ -36,6 +44,37 @@ function toModelOutput(raw: unknown): ModelOutput {
 const execFileAsync = promisify(execFile);
 
 /**
+ * Copies .connectors.json to where AGY reads it, or removes the old copy if there are no connectors.
+ * Only the user can read the copy, since it can hold keys.
+ * @param root - the core root.
+ * @returns the connectors' names.
+ */
+function syncConnectors(root: string): string[] {
+	const names = getConnectorNames(root);
+	fs.rmSync(AGY_CONNECTORS_FILE, { force: true });
+	if (names.length > 0) {
+		fs.mkdirSync(path.dirname(AGY_CONNECTORS_FILE), { recursive: true });
+		fs.writeFileSync(
+			AGY_CONNECTORS_FILE,
+			fs.readFileSync(new ConfigFolder(root).paths.connectorsFile),
+			{ mode: 0o600 },
+		);
+	}
+	return names;
+}
+
+/**
+ * Settings for this call only that allow every tool of the given connectors.
+ * @param names - the connectors' names.
+ * @returns JSON for --settings.
+ */
+function toAllowSettings(names: string[]): string {
+	return JSON.stringify({
+		permissions: { allow: names.map((name) => `mcp(${name}/*)`) },
+	});
+}
+
+/**
  * Builds CLI prompt for AGY.
  * @param prompt - user prompt (not used for the actual prompt, saved for PromptRecord).
  * @param toSend - prompt built by session, used as actual prompt.
@@ -59,16 +98,21 @@ export async function askGemini(
 ): Promise<PromptRecord> {
 	fs.mkdirSync(BATON_TMP_FOLDER, { recursive: true });
 	const timestamp = new Date().toISOString();
+	const root = resolveRoot(vaultFolder);
 	try {
+		const connectors = syncConnectors(root);
 		const execList = [
 			'-p',
 			toSend,
 			'--output-format',
 			'json',
 			'--add-dir',
-			resolveRoot(vaultFolder),
+			root,
 			...linkedFolders.flatMap((folder) => ['--add-dir', folder]),
 		];
+		if (connectors.length > 0) {
+			execList.push('--settings', toAllowSettings(connectors));
+		}
 		if (modelId) execList.push('--model', modelId);
 		if (effort) execList.push('--effort', effort);
 		if (sessionId) execList.push('--conversation', sessionId);
