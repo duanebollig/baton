@@ -13,8 +13,8 @@ import { resolveRoot } from './relays';
 /** Always allowed. */
 const ALLOWED_TOOLS = ['WebSearch', 'WebFetch'];
 
-/** Only allowed if the user turns commands on in the settings. */
-const COMMAND_TOOLS = ['Bash(git *)', 'Bash(python3 *)', 'Bash(make *)'];
+/** Any command. Only allowed if the user turns commands on in the settings. */
+const COMMAND_TOOLS = ['Bash'];
 
 /**
  * Keeps the user's own Claude Code setup (CLAUDE.md, memory, settings, skills, MCP servers) out of Baton.

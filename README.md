@@ -38,7 +38,7 @@ Baton is free. Anthropic and Google set their own prices and limits, and your me
 2. Pick a folder outside your vault, like a code project.
 3. Pick where its link should go in your vault.
 
-From your next message, the models can read and edit that folder. The files stay where they are, so changes show up in your IDE. To let models run commands like `git`, turn on **Let models run commands** in **Settings → Baton**.
+From your next message, the models can read and edit that folder. The files stay where they are, so changes show up in your IDE. To let models run commands like `git` and `npm`, turn on **Let models run commands** in **Settings → Baton**.
 
 ### Give a project its own rules
 
@@ -102,7 +102,7 @@ Read this before you use Baton with anything sensitive.
 |               | Claude                                                 | Gemini      |
 | ------------- | ------------------------------------------------------ | ----------- |
 | Off (default) | A few basic ones, like `ls`, `touch`, and `git status` | None        |
-| On            | Also `git`, `python3`, and `make`                      | Any command |
+| On            | Any command                                            | Any command |
 
 Commands can change anything on your computer, not only your vault. Keep a backup of your vault either way.
 

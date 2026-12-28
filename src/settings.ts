@@ -41,7 +41,7 @@ export class BatonSettingTab extends PluginSettingTab {
 		new Setting(this.containerEl)
 			.setName('Let models run commands')
 			.setDesc(
-				'Lets Claude use Git, python and make, and lets Gemini run any command, without asking. These can change anything on your computer, including outside this vault. When this is off, both can still read and edit your files.',
+				'Lets Claude and Gemini run any command on your computer without asking, like Git, npm or python. Commands can change anything on your computer, including outside this vault. When this is off, both can still read and edit your files.',
 			)
 			.addToggle((toggle) =>
 				toggle
